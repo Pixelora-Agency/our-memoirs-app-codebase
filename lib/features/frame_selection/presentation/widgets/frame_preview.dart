@@ -44,69 +44,80 @@ class FramePreview extends StatelessWidget {
           return Stack(
             children: [
               for (int i = 0; i < frame.photoPositions.length; i++)
-                Positioned(
-                  left: frame.photoPositions[i].left * scaleX,
-                  top: frame.photoPositions[i].top * scaleY,
-                  width: frame.photoPositions[i].width * scaleX,
-                  height: frame.photoPositions[i].height * scaleY,
-                  child: GestureDetector(
-                    onTap: () {
-                      if (!isPhotoFull || chanceRetake != 0) return;
-                      if (onSlotTapped != null) {
-                        onSlotTapped!(i);
-                      }
-                    },
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        frame.photoPositions[i].isCircle ? 1000 : 0,
-                      ),
-                      child: SizedBox.expand(
-                        child: Container(
-                          color: Colors.grey[400],
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 500),
-                            child: i < capturedImagePaths.length
-                                ? Stack(
-                                    children: [
-                                      SizedBox.expand(
-                                        key: ValueKey(capturedImagePaths[i]),
-                                        child: Transform(
-                                          alignment: Alignment.center,
-                                          transform: (isMirrored ?? false)
-                                              ? (Matrix4.identity()
-                                                  ..scale(-1.0, 1.0, 1.0))
-                                              : Matrix4.identity(),
-                                          child: Image.file(
-                                            File(capturedImagePaths[i]),
-                                            fit: BoxFit.cover,
-                                            alignment: Alignment.center,
-                                            gaplessPlayback: true,
+                Builder(
+                  builder: (context) {
+                    final slot = frame.photoPositions[i];
+                    final BorderRadius effectiveRadius =
+                        slot.borderRadius ??
+                        (slot.isCircle
+                            ? BorderRadius.circular(1000)
+                            : BorderRadius.zero);
+
+                    return Positioned(
+                      left: frame.photoPositions[i].left * scaleX,
+                      top: frame.photoPositions[i].top * scaleY,
+                      width: frame.photoPositions[i].width * scaleX,
+                      height: frame.photoPositions[i].height * scaleY,
+                      child: GestureDetector(
+                        onTap: () {
+                          if (!isPhotoFull || chanceRetake != 0) return;
+                          if (onSlotTapped != null) {
+                            onSlotTapped!(i);
+                          }
+                        },
+                        child: ClipRRect(
+                          borderRadius: effectiveRadius,
+                          child: SizedBox.expand(
+                            child: Container(
+                              color: Colors.grey[400],
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 500),
+                                child: i < capturedImagePaths.length
+                                    ? Stack(
+                                        children: [
+                                          SizedBox.expand(
+                                            key: ValueKey(
+                                              capturedImagePaths[i],
+                                            ),
+                                            child: Transform(
+                                              alignment: Alignment.center,
+                                              transform: (isMirrored ?? false)
+                                                  ? (Matrix4.identity()
+                                                      ..scale(-1.0, 1.0, 1.0))
+                                                  : Matrix4.identity(),
+                                              child: Image.file(
+                                                File(capturedImagePaths[i]),
+                                                fit: BoxFit.cover,
+                                                alignment: Alignment.center,
+                                                gaplessPlayback: true,
+                                              ),
+                                            ),
                                           ),
+                                          afterTakePhoto
+                                              ? Center(
+                                                  child: Icon(
+                                                    Icons.refresh_outlined,
+                                                    color: Colors.white54,
+                                                    size: 32,
+                                                  ),
+                                                )
+                                              : const SizedBox.shrink(),
+                                        ],
+                                      )
+                                    : const Center(
+                                        child: Icon(
+                                          Icons.camera_alt_outlined,
+                                          color: Colors.white54,
+                                          size: 32,
                                         ),
                                       ),
-                                      afterTakePhoto
-                                          ? Center(
-                                              child: Icon(
-                                                Icons.refresh_outlined,
-                                                color: Colors.white54,
-                                                size: 32,
-                                              ),
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ],
-                                  )
-                                : const Center(
-                                    child: Icon(
-                                      Icons.camera_alt_outlined,
-                                      color: Colors.white54,
-                                      size: 32,
-                                    ),
-                                  ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               IgnorePointer(
                 child: Image.asset(

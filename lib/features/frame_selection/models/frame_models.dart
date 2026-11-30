@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart';
+
 class PhotoSlot {
   final double left;
   final double top;
   final double width;
   final double height;
   final bool isCircle;
+  final BorderRadius? borderRadius;
 
   const PhotoSlot({
     required this.left,
@@ -11,6 +14,7 @@ class PhotoSlot {
     required this.width,
     required this.height,
     this.isCircle = false,
+    this.borderRadius,
   });
 }
 

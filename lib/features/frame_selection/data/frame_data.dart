@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../models/frame_models.dart';
 
 final List<FrameModel> dataFrames = [
@@ -191,6 +193,105 @@ final List<FrameModel> dataFrames = [
       PhotoSlot(left: 660, top: 500, width: 550, height: 450),
       // Kanan atas
       PhotoSlot(left: 1340, top: 115, width: 410, height: 410),
+    ],
+  ),
+  // 11. The Days / Our Memoirs (1 Arch Atas + 6 Grid Bawah = 7 Slot)
+  const FrameModel(
+    id: 'frame_11',
+    name: 'The Days Memoirs',
+    imageAsset: 'assets/images/frames/11.png',
+    slotCount: 7,
+    photoPositions: [
+      PhotoSlot(
+        left: 270,
+        top: 76,
+        width: 700,
+        height: 700,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(270),
+          topRight: Radius.circular(270),
+          bottomLeft: Radius.zero,
+          bottomRight: Radius.zero,
+        ),
+      ),
+      PhotoSlot(left: 25, top: 965, width: 378, height: 410),
+      PhotoSlot(left: 400, top: 965, width: 390, height: 410),
+      PhotoSlot(left: 790, top: 965, width: 390, height: 410),
+      PhotoSlot(left: 25, top: 1370, width: 380, height: 410),
+      PhotoSlot(left: 400, top: 1370, width: 390, height: 410),
+      PhotoSlot(left: 790, top: 1370, width: 390, height: 410),
+    ],
+  ),
+  const FrameModel(
+    id: 'frame_12',
+    name: 'Merry Christmas Gingerbread Window',
+    imageAsset: 'assets/images/frames/12.png',
+    orientation: FrameOrientation.landscape,
+    slotCount: 5,
+    photoPositions: [
+      // 1. Kotak besar di sisi kiri
+      PhotoSlot(left: 100, top: 420, width: 750, height: 510),
+      // 2. Jendela atas kiri (lengkung di kiri atas)
+      PhotoSlot(
+        left: 1005,
+        top: 320,
+        width: 300,
+        height: 350,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(140),
+          topRight: Radius.circular(140),
+          bottomLeft: Radius.zero,
+          bottomRight: Radius.zero,
+        ),
+      ),
+      PhotoSlot(
+        left: 1300,
+        top: 320,
+        width: 300,
+        height: 350,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(140),
+          topRight: Radius.circular(140),
+          bottomLeft: Radius.zero,
+          bottomRight: Radius.zero,
+        ),
+      ),
+
+      // 4. Jendela bawah kiri
+      PhotoSlot(left: 1005, top: 675, width: 300, height: 350),
+      // 5. Jendela bawah kanan
+      PhotoSlot(left: 1300, top: 675, width: 300, height: 350),
+    ],
+  ),
+  const FrameModel(
+    id: 'frame_13',
+    name: 'Merry Christmas From Santa',
+    imageAsset: 'assets/images/frames/13.png',
+    orientation: FrameOrientation.landscape,
+    slotCount: 3,
+    photoPositions: [
+      // 1. Kotak besar di kiri
+      PhotoSlot(left: 50, top: 305, width: 800, height: 670),
+      // 2. Kotak kanan atas
+      PhotoSlot(left: 1155, top: 270, width: 475, height: 355),
+      // 3. Kotak kanan bawah
+      PhotoSlot(left: 1155, top: 630, width: 475, height: 355),
+    ],
+  ),
+  const FrameModel(
+    id: 'frame_14',
+    name: 'Boarding Pass NYCC',
+    imageAsset: 'assets/images/frames/14.png',
+    slotCount: 4,
+    photoPositions: [
+      // Kiri atas
+      PhotoSlot(left: 70, top: 610, width: 530, height: 535),
+      // Kanan atas
+      PhotoSlot(left: 615, top: 610, width: 530, height: 535),
+      // Kiri bawah
+      PhotoSlot(left: 70, top: 1165, width: 530, height: 535),
+      // Kanan bawah
+      PhotoSlot(left: 615, top: 1165, width: 530, height: 535),
     ],
   ),
 ];
