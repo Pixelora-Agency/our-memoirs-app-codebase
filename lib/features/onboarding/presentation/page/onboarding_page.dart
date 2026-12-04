@@ -1,36 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
-
-import '../bloc/device_setting_cubit.dart';
-import '../widgets/settings.dart';
+import 'package:our_memoirs_codebase/features/device_setting/presentation/page/device_setting_page.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
 
   void _openSettingsDialog(BuildContext context) {
-    final deviceSettingCubit = context.read<DeviceSettingCubit>();
-
     showDialog(
       context: context,
       builder: (_) {
-        return BlocProvider.value(
-          value: deviceSettingCubit,
-          child: Dialog(
-            backgroundColor: AppColors.neutral50,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 420),
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: SettingsWidgets(),
-              ),
+        return Dialog(
+          backgroundColor: AppColors.neutral50,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: const Padding(
+              padding: EdgeInsets.all(20),
+              child: DeviceSettingPage(),
             ),
           ),
         );

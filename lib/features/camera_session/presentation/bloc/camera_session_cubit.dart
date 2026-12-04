@@ -1,20 +1,23 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_config.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
 import 'package:our_memoirs_codebase/core/utils/crop_photo_ratio.dart';
 import 'package:our_memoirs_codebase/core/utils/photo_path.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'camera_session_state.dart';
 
 class CameraSessionCubit extends Cubit<CameraSessionState> {
-  static const String _cameraKey = 'selected_camera_name';
+  CameraSessionCubit(this.cameraManager)
+    : super(const CameraSessionState.initial());
 
-  CameraController? controller;
+  CameraController? get _activeController => cameraManager.controller;
 
   Timer? prepareTimer;
 
@@ -22,110 +25,75 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
 
   FrameModel? currentFrame;
 
-  bool _isInitializing = false;
+  bool _isPreparing = false;
+  bool _isWinUsb = false;
+  String _activeCameraName = 'External Camera';
 
   final AudioPlayer? audioPlayer = AudioPlayer();
 
-  CameraSessionCubit() : super(const CameraSessionState.initial());
+  final CameraManager cameraManager;
 
   void initialPrepare(FrameModel frame) async {
-    if (_isInitializing) return;
+    if (_isPreparing) return;
+    _isPreparing = true;
 
     currentFrame = frame;
-
     emit(const CameraSessionState.loading());
 
-    await initCameraOnly();
-  }
-
-  // Future<void> printAvailableCameras() async {
-
-  // try {
-
-  // final cameras = await availableCameras();
-
-  // print("========================================");
-
-  // print("=== JUMLAH KAMERA TERDETEKSI: ${cameras.length} ===");
-
-  // for (int i = 0; i < cameras.length; i++) {
-
-  // print("Kamera Index [$i]:");
-
-  // print(" - Name (ID): ${cameras[i].name}");
-
-  // print(" - Lens Direction: ${cameras[i].lensDirection}");
-
-  // }
-
-  // print("========================================");
-
-  // } catch (e) {
-
-  // print("Error getting cameras: $e");
-
-  // }
-
-  // }
-
-  Future<void> initCameraOnly() async {
-    if (_isInitializing) return;
-    _isInitializing = true;
     try {
-      if (controller != null) {
-        await controller!.dispose();
-        controller = null;
+      CameraStatus currentStatus = cameraManager.status;
+      if (currentStatus == CameraStatus.connecting) {
+        currentStatus = await cameraManager.statusStream
+            .firstWhere((s) => s != CameraStatus.connecting)
+            .timeout(
+              const Duration(seconds: 10),
+              onTimeout: () => cameraManager.status,
+            );
       }
 
-      final prefs = await SharedPreferences.getInstance();
-      final savedCameraName = prefs.getString(_cameraKey);
-
-      final cameras = await availableCameras();
-      if (cameras.isEmpty ||
-          savedCameraName == null ||
-          savedCameraName.isEmpty) {
-        emit(const CameraSessionState.error("Camera not found"));
+      if (currentStatus == CameraStatus.error) {
+        emit(
+          CameraSessionState.error(
+            cameraManager.lastError ?? 'Camera not found',
+          ),
+        );
         return;
       }
 
-      CameraDescription? matchedCamera;
-      for (final cam in cameras) {
-        if (cam.name == savedCameraName) {
-          matchedCamera = cam;
-          break;
-        }
-      }
+      final cfg = cameraManager.config ?? const CameraConfig();
+      final isWinUsb = cfg.sourceType == CameraSourceType.winUsb;
+      final ctrl = isWinUsb ? null : cameraManager.controller;
 
-      if (matchedCamera == null) {
-        emit(const CameraSessionState.error("Camera not found"));
+      if (!isWinUsb && (ctrl == null || !ctrl.value.isInitialized)) {
+        emit(const CameraSessionState.error('Camera  not found'));
         return;
       }
 
-      controller = CameraController(
-        matchedCamera,
-        ResolutionPreset.medium,
-        enableAudio: false,
-      );
+      _isWinUsb = isWinUsb;
+      _activeCameraName =
+          cfg.preferredCameraName ??
+          ctrl?.description.name ??
+          (isWinUsb ? 'WinUSB Camera' : 'Webcam');
 
-      await controller!.initialize();
+      if (isClosed) return;
+
       emit(
         CameraSessionState.initial(
           prepareSeconds: 10,
           frameName: currentFrame?.name,
-          controller: controller,
+          controller: ctrl,
+          isWinUsb: isWinUsb,
         ),
       );
 
       startPrepareCountdown();
     } catch (e) {
-      debugPrint("Error init camera: $e");
-      if (controller != null) {
-        await controller!.dispose();
-        controller = null;
+      debugPrint('Error prepare session: $e');
+      if (!isClosed) {
+        emit(const CameraSessionState.error('Failed Connect Camera'));
       }
-      emit(CameraSessionState.error("Failed Connect Camera"));
     } finally {
-      _isInitializing = false;
+      _isPreparing = false;
     }
   }
 
@@ -135,6 +103,11 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
     prepareTimer?.cancel();
 
     prepareTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (isClosed) {
+        timer.cancel();
+        return;
+      }
+
       if (seconds > 0) {
         seconds--;
 
@@ -145,16 +118,17 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
         );
       } else {
         timer.cancel();
+        final frame = currentFrame;
+        if (frame == null) return;
+        final ctrl = _isWinUsb ? null : _activeController;
 
         emit(
           CameraSessionState.ready(
-            controller: controller!,
-
-            cameraName: controller?.description.name ?? 'External Camera',
-
-            frameConfig: currentFrame!,
-
-            totalSlots: currentFrame!.slotCount,
+            controller: ctrl,
+            isWinUsb: _isWinUsb,
+            cameraName: _activeCameraName,
+            frameConfig: frame,
+            totalSlots: frame.slotCount,
           ),
         );
 
@@ -166,15 +140,17 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
   void skipAndStart() {
     prepareTimer?.cancel();
 
+    final frame = currentFrame;
+    if (frame == null) return;
+    final ctrl = _isWinUsb ? null : _activeController;
+
     emit(
       CameraSessionState.ready(
-        controller: controller!,
-
-        cameraName: controller?.description.name ?? 'External Camera',
-
-        frameConfig: currentFrame!,
-
-        totalSlots: currentFrame!.slotCount,
+        controller: ctrl,
+        isWinUsb: _isWinUsb,
+        cameraName: _activeCameraName,
+        frameConfig: frame,
+        totalSlots: frame.slotCount,
       ),
     );
 
@@ -210,24 +186,36 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
   }
 
   Future<void> takePictureForCurrentSlot() async {
-    if (controller == null || !controller!.value.isInitialized) return;
-
     final currentState = state.maybeMap(ready: (s) => s, orElse: () => null);
-
     if (currentState == null || currentState.isTakingPicture) return;
+
+    final bool isWinUsb = currentState.isWinUsb || _isWinUsb;
+    final CameraController? ctrl = isWinUsb
+        ? null
+        : (currentState.controller ?? _activeController);
+
+    if (!isWinUsb && (ctrl == null || !ctrl.value.isInitialized)) {
+      return;
+    }
 
     emit(currentState.copyWith(isTakingPicture: true));
 
     try {
       await audioPlayer!.play(AssetSource('audio/camera-shutter.mp3'));
 
-      final XFile rawImage = await controller!.takePicture();
-
-      if (isClosed) return;
-
       final String savePath = await getCachePhotoPath();
 
-      await rawImage.saveTo(savePath);
+      if (isWinUsb) {
+        final Uint8List winUsbBytes = await cameraManager.capture();
+        if (isClosed) return;
+        await File(savePath).writeAsBytes(winUsbBytes, flush: true);
+      } else {
+        final XFile rawImage = await ctrl!.takePicture();
+        if (isClosed) return;
+        await rawImage.saveTo(savePath);
+      }
+
+      if (isClosed) return;
 
       final slot = currentState
           .frameConfig
@@ -326,8 +314,6 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
       ready: (currentState) {
         cameraSessionTimer?.cancel();
 
-        currentState.controller.dispose();
-
         if (audioPlayer != null) {
           try {
             audioPlayer!.stop();
@@ -365,8 +351,6 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
 
   @override
   Future<void> close() {
-    controller?.dispose();
-
     prepareTimer?.cancel();
 
     cameraSessionTimer?.cancel();

@@ -39,8 +39,12 @@ class CameraSessionPage extends StatelessWidget {
               return FadeTransition(opacity: animation, child: child);
             },
             child: state.maybeWhen(
-              initial: (prepareSeconds, frameName, controller) {
-                if (controller == null || !controller.value.isInitialized) {
+              initial: (prepareSeconds, frameName, controller, isWinUsb) {
+                final bool hasWebcam =
+                    !isWinUsb &&
+                    controller != null &&
+                    controller.value.isInitialized;
+                if (!isWinUsb && !hasWebcam) {
                   return const Center(
                     child: CircularProgressIndicator(color: Colors.white),
                   );
@@ -49,8 +53,9 @@ class CameraSessionPage extends StatelessWidget {
                 return PrepareView(
                   key: const ValueKey('prepare_view'),
                   prepareSeconds: prepareSeconds,
-                  frameName: frameName!,
+                  frameName: frameName ?? '',
                   controller: controller,
+                  isWinUsb: isWinUsb,
                   onStartPressed: () {
                     context.read<CameraSessionCubit>().skipAndStart();
                   },
@@ -59,6 +64,7 @@ class CameraSessionPage extends StatelessWidget {
               ready:
                   (
                     controller,
+                    isWinUsb,
                     cameraName,
                     frameConfig,
                     slotCountdown,
@@ -70,6 +76,7 @@ class CameraSessionPage extends StatelessWidget {
                   ) => CameraSessionView(
                     key: const ValueKey('camera_view'),
                     controller: controller,
+                    isWinUsb: isWinUsb,
                     frameConfig: frameConfig,
                     currentSlotIndex: currentSlotIndex,
                     totalSlots: totalSlots,

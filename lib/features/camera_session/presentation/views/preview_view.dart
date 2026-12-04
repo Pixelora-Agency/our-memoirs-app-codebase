@@ -4,13 +4,14 @@ import 'dart:ui';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/hardware/printer/printer_manager.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
-import 'package:our_memoirs_codebase/core/utils/printer_service.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
@@ -109,7 +110,8 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
-        imagePaths = await PrinterService.printPhotoboxImage(
+        final printerManager = context.read<PrinterManager>();
+        imagePaths = await printerManager.printPhotoboxImage(
           imageBytes,
           isLandscape,
         );

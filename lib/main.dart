@@ -1,48 +1,52 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_config_repository.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
+import 'package:our_memoirs_codebase/core/hardware/printer/printer_config_repository.dart';
+import 'package:our_memoirs_codebase/core/hardware/printer/printer_manager.dart';
 import 'package:our_memoirs_codebase/core/theme/app_theme.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:our_memoirs_codebase/core/utils/app_logger.dart';
 
 // import 'package:our_memoirs_codebase/core/widgets/testing/frame_screen_test.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppLogger.init();
+
+  FlutterError.onError = (details) {
+    AppLogger.log(
+      'FlutterError: ${details.exceptionAsString()}\n${details.stack}',
+    );
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLogger.log('Uncaught: $error\n$stack');
+    return true;
+  };
+
+  final cameraManager = CameraManager(CameraConfigRepository());
+  unawaited(cameraManager.start());
+
+  final printerManager = PrinterManager(PrinterConfigRepository());
+  unawaited(printerManager.start());
+
+  runApp(
+    MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<CameraManager>.value(value: cameraManager),
+        RepositoryProvider<PrinterManager>.value(value: printerManager),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached) {
-      _clearDevicePrefs();
-    }
-  }
-
-  Future<void> _clearDevicePrefs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('selected_camera_name');
-      await prefs.remove('selected_printer_name');
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {

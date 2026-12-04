@@ -1,16 +1,19 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/presentation/widgets/frame_preview.dart';
 
 class CameraSessionView extends StatelessWidget {
-  final CameraController controller;
+  final CameraController? controller;
   final FrameModel frameConfig;
   final int slotCountdown;
   final int currentSlotIndex;
@@ -21,10 +24,11 @@ class CameraSessionView extends StatelessWidget {
   final VoidCallback? onCapturePressed;
   final VoidCallback? onPrintPreview;
   final Function(int index)? onSlotTapped;
+  final bool isWinUsb;
 
   const CameraSessionView({
     super.key,
-    required this.controller,
+    this.controller,
     required this.frameConfig,
     required this.slotCountdown,
     required this.currentSlotIndex,
@@ -32,13 +36,50 @@ class CameraSessionView extends StatelessWidget {
     required this.capturedPhotos,
     required this.isTakingPicture,
     required this.chanceRetake,
+    required this.isWinUsb,
     this.onPrintPreview,
     this.onSlotTapped,
     this.onCapturePressed,
   });
 
+  Widget buildWinUsbPreview(
+    BuildContext context, {
+    required String fallbackText,
+  }) {
+    final Stream<Uint8List> stream =
+        context.read<CameraManager>().service?.liveViewStream ??
+        const Stream.empty();
+
+    return StreamBuilder<Uint8List>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final Uint8List? bytes = snapshot.data;
+        if (bytes == null || bytes.isEmpty) {
+          return Container(
+            color: Colors.black.withValues(alpha: 0.6),
+            alignment: Alignment.center,
+            child: Text(fallbackText, style: AppTypography.titleMedium),
+          );
+        }
+        return Image.memory(
+          bytes,
+          gaplessPlayback: true,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final CameraController? ctrl = controller;
+    final bool hasWebcam =
+        !isWinUsb && ctrl != null && ctrl.value.isInitialized;
+    final double aspectRatio = hasWebcam && ctrl.value.aspectRatio > 0
+        ? ctrl.value.aspectRatio
+        : 16 / 9;
     final bool isLandscape =
         frameConfig.orientation == FrameOrientation.landscape;
     final int filledPhotosCount = capturedPhotos
@@ -57,16 +98,21 @@ class CameraSessionView extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (controller.value.isInitialized)
+          if (isWinUsb)
+            Positioned.fill(
+              child: buildWinUsbPreview(
+                context,
+                fallbackText: 'Waiting WinUSB Live View...',
+              ),
+            )
+          else if (hasWebcam)
             Positioned.fill(
               child: FittedBox(
                 fit: BoxFit.cover,
                 child: SizedBox(
-                  width: controller.value.aspectRatio > 0
-                      ? controller.value.aspectRatio
-                      : 16 / 9,
+                  width: aspectRatio,
                   height: 1.0,
-                  child: CameraPreview(controller),
+                  child: CameraPreview(ctrl),
                 ),
               ),
             )
@@ -98,12 +144,30 @@ class CameraSessionView extends StatelessWidget {
                             height: 555,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
-                              child: AspectRatio(
-                                aspectRatio: controller.value.aspectRatio > 0
-                                    ? controller.value.aspectRatio
-                                    : 5 / 4,
-                                child: CameraPreview(controller),
-                              ),
+                              child: isWinUsb
+                                  ? buildWinUsbPreview(
+                                      context,
+                                      fallbackText: 'WinUSB Camera Active',
+                                    )
+                                  : hasWebcam
+                                  ? FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: aspectRatio,
+                                        height: 1.0,
+                                        child: CameraPreview(ctrl),
+                                      ),
+                                    )
+                                  : Container(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        'Camera Preview Unavailable',
+                                        style: AppTypography.titleMedium,
+                                      ),
+                                    ),
                             ),
                           ),
 

@@ -10,10 +10,12 @@ class CameraSessionState with _$CameraSessionState {
     @Default(10) int prepareSeconds,
     String? frameName,
     CameraController? controller,
+    @Default(false) bool isWinUsb,
   }) = _Initial;
   const factory CameraSessionState.loading() = _Loading;
   const factory CameraSessionState.ready({
-    required CameraController controller,
+    CameraController? controller,
+    @Default(false) bool isWinUsb,
     required String cameraName,
     required FrameModel frameConfig,
     @Default(10) int slotCountdown,

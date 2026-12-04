@@ -54,6 +54,8 @@ dependencies:
   screenshot: ^3.0.0
   shared_preferences: ^2.5.6
   dio: ^5.11.1
+  dart_libusb: ^1.0.1
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -84,6 +86,7 @@ flutter:
     - assets/images/
     - assets/images/frames/
     - assets/images/placeholder/
+    - assets/images/badges/
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
