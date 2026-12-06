@@ -25,24 +25,24 @@ class ReviewOrderPage extends StatefulWidget {
 
 class _ReviewOrderPageState extends State<ReviewOrderPage> {
   final TextEditingController voucherController = TextEditingController();
-  String _lastVoucherText = '';
+  // String _lastVoucherText = '';
 
-  @override
-  void initState() {
-    super.initState();
-    voucherController.addListener(() {
-      final text = voucherController.text;
-      if (text == _lastVoucherText) return; // kursor geser, abaikan
-      _lastVoucherText = text;
-      context.read<ReviewOrderCubit>().onVoucherChanged(text);
-    });
-  }
+  // @override
+  // void initState() {
+  //   super.initState();
+  //   voucherController.addListener(() {
+  //     final text = voucherController.text;
+  //     if (text == _lastVoucherText) return;
+  //     _lastVoucherText = text;
+  //     context.read<ReviewOrderCubit>().onVoucherChanged(text);
+  //   });
+  // }
 
-  @override
-  void dispose() {
-    voucherController.dispose();
-    super.dispose();
-  }
+  // @override
+  // void dispose() {
+  //   voucherController.dispose();
+  //   super.dispose();
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +68,16 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
                 type: DialogType.loading,
               );
             },
-            success: (qrCodeData, idOrder) {
+            success: (qrCodeData, idOrder, validUntil) {
               context.pop();
 
               context.go(
                 AppRoutes.payment,
-                extra: {'qrCodeData': qrCodeData, 'idOrder': idOrder},
+                extra: {
+                  'qrCodeData': qrCodeData,
+                  'idOrder': idOrder,
+                  'validUntil': validUntil,
+                },
               );
             },
             error: (message) {

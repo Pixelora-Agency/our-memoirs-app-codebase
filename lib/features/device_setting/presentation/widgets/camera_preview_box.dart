@@ -38,13 +38,15 @@ class CameraPreviewBox extends StatelessWidget {
 
       case CameraSourceType.winUsb:
         return StreamBuilder<Uint8List>(
-          stream: service.liveViewStream,
+          stream: manager.liveViewStream,
           builder: (context, snap) {
             if (!snap.hasData) return _placeholder('Waiting for live view...');
             return Image.memory(
               snap.data!,
               fit: BoxFit.cover,
               gaplessPlayback: true,
+              errorBuilder: (_, __, ___) =>
+                  _placeholder('Waiting for live view...'),
             );
           },
         );

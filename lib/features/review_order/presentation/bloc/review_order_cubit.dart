@@ -1,21 +1,26 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:our_memoirs_codebase/core/config/app_config.dart';
+import 'package:our_memoirs_codebase/core/network/socket_client.dart';
 
+import '../../data/submit_invoice_service.dart';
 import 'review_order_state.dart';
 
 class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   ReviewOrderCubit() : super(const ReviewOrderState.initial());
 
-  int pricePerItem = 36000;
+  int pricePerItem = 35000;
   int quantity = 1;
 
-  // --- VOUCHER ---
   String voucherCode = '';
   int discountPercent = 0;
 
-  // kode -> persen diskon (sesuaikan angkanya)
-  static const Map<String, int> _vouchers = {'PROMO123': 10, 'DISKON50': 50};
+  final SubmitInvoiceService service = SubmitInvoiceService();
+  final SocketClient socketClient = SocketClient.instance;
 
-  int get subtotal => quantity * pricePerItem;
+  static const Map<String, int> _vouchers = {'PROMO123': 10, 'DISKON50': 50};
+  static const List<int> prices = [35000, 65000, 100000, 135000, 160000];
+
+  int get subtotal => prices[quantity - 1];
   int get discount => subtotal * discountPercent ~/ 100;
   int get totalPrice => subtotal - discount;
 
@@ -34,19 +39,20 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
 
     await Future.delayed(const Duration(seconds: 1));
 
-    emit(const ReviewOrderState.initial(quantity: 1, totalPrice: 36000));
+    emit(const ReviewOrderState.initial(quantity: 1, totalPrice: 35000));
   }
 
-  /// Dipanggil tiap user mengetik di field voucher
-  void onVoucherChanged(String input) {
-    voucherCode = input.trim().toUpperCase();
-    discountPercent = _vouchers[voucherCode] ?? 0;
-    _emitLoaded();
-  }
+  // void onVoucherChanged(String input) {
+  //   voucherCode = input.trim().toUpperCase();
+  //   discountPercent = _vouchers[voucherCode] ?? 0;
+  //   _emitLoaded();
+  // }
 
   void incrementQuantity() {
-    quantity++;
-    _emitLoaded();
+    if (quantity < 5) {
+      quantity++;
+      _emitLoaded();
+    }
   }
 
   void decrementQuantity() {
@@ -57,27 +63,44 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   }
 
   Future<void> submitPayment() async {
-    // Kode diisi tapi tidak cocok dengan daftar voucher
-    if (voucherCode.isNotEmpty && discountPercent == 0) {
-      emit(
-        ReviewOrderState.error(
-          "Kode voucher '$voucherCode' tidak valid atau sudah kadaluarsa!",
-        ),
-      );
-      _emitLoaded();
-      return;
-    }
-
     emit(const ReviewOrderState.loading());
 
-    await Future.delayed(const Duration(seconds: 3));
+    try {
+      final currentSocketId = await socketClient.ensureConnected();
+      if (currentSocketId.isEmpty) {
+        emit(const ReviewOrderState.error('Socket Not Connected'));
+        _emitLoaded();
+        return;
+      }
+      final res = await service.submitInvoice(
+        photoCount: quantity,
+        voucher: voucherCode,
+        socketId: currentSocketId,
+        merchantCode: AppConfig.merchantCode,
+      );
 
-    // totalPrice sudah final (sudah dipotong diskon), tinggal dipakai
-    final qrPayload = discountPercent > 0
-        ? "https://api.qris.id/demo/qr-payload-promo-success"
-        : "https://api.qris.id/demo/qr-payload-normal-12345";
+      final data = Map<String, dynamic>.from(res as Map);
+      emit(
+        ReviewOrderState.success(
+          qrCodeData: (data['qrContent'] ?? '').toString(),
+          idOrder: (data['objectId'] ?? '').toString(),
+          validUntil: DateTime.tryParse(
+            (data['validityPeriod'] ?? '').toString(),
+          ),
+        ),
+      );
+    } catch (e) {
+      emit(ReviewOrderState.error(e.toString()));
+      _emitLoaded();
+    }
 
-    emit(ReviewOrderState.success(qrCodeData: qrPayload, idOrder: "OM-P0001"));
+    // await Future.delayed(const Duration(seconds: 3));
+
+    // final qrPayload = discountPercent > 0
+    //     ? "https://api.qris.id/demo/qr-payload-promo-success"
+    //     : "https://api.qris.id/demo/qr-payload-normal-12345";
+
+    // emit(ReviewOrderState.success(qrCodeData: qrPayload, idOrder: "OM-P0001"));
   }
 
   void resetState() {

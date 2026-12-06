@@ -41,6 +41,9 @@ class PaymentPage extends StatelessWidget {
             success: () {
               context.go(AppRoutes.frameSelection);
             },
+            cancelled: () {
+              context.go(AppRoutes.reviewOrder);
+            },
             error: (message) async {
               AppDialog.show(
                 context,
@@ -215,7 +218,8 @@ class PaymentPage extends StatelessWidget {
                             size: 64,
                             color: AppColors.primary700,
                           ),
-                          onConfirm: () => context.go(AppRoutes.reviewOrder),
+                          onConfirm: () =>
+                              context.read<PaymentCubit>().cancelPayment(),
                           type: DialogType.confirm,
                         );
                       },

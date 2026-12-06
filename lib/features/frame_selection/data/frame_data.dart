@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/frame_models.dart';
 
-final activeTag = activeEventTag(DateTime.now());
-
 final List<FrameModel> dataFrames = [
   // 1. Classic Dark Lace (3 Slot Vertikal)
   const FrameModel(
@@ -363,6 +361,42 @@ final List<FrameModel> dataFrames = [
       PhotoSlot(left: 10, top: 1290, width: 390, height: 410),
       PhotoSlot(left: 410, top: 1290, width: 390, height: 410),
       PhotoSlot(left: 810, top: 1290, width: 390, height: 410),
+    ],
+  ),
+  const FrameModel(
+    id: 'frame_18',
+    name: "Star Border Our Memoir's",
+    tag: FrameTag.general,
+    imageAsset: 'assets/images/frames/18.png',
+    slotCount: 6,
+    photoPositions: [
+      // Baris 1
+      PhotoSlot(left: 70, top: 80, width: 520, height: 470),
+      PhotoSlot(left: 605, top: 80, width: 520, height: 470),
+      // Baris 2
+      PhotoSlot(left: 70, top: 555, width: 520, height: 470),
+      PhotoSlot(left: 605, top: 555, width: 520, height: 470),
+      // Baris 3
+      PhotoSlot(left: 70, top: 1045, width: 520, height: 470),
+      PhotoSlot(left: 605, top: 1045, width: 520, height: 470),
+    ],
+  ),
+  const FrameModel(
+    id: 'frame_19',
+    name: "Dark Grid Our Memoir's",
+    tag: FrameTag.general,
+    imageAsset: 'assets/images/frames/19.png',
+    slotCount: 6,
+    photoPositions: [
+      // Baris 1
+      PhotoSlot(left: 20, top: 20, width: 575, height: 510),
+      PhotoSlot(left: 605, top: 20, width: 575, height: 510),
+      // Baris 2
+      PhotoSlot(left: 20, top: 550, width: 575, height: 510),
+      PhotoSlot(left: 605, top: 550, width: 575, height: 510),
+      // Baris 3
+      PhotoSlot(left: 20, top: 1050, width: 575, height: 510),
+      PhotoSlot(left: 605, top: 1050, width: 575, height: 510),
     ],
   ),
 ];

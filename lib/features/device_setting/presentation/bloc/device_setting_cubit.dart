@@ -84,8 +84,7 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   Future<void> detectGphotoCameras() async {
     emit(state.copyWith(isDetectingCameras: true, gphotoErrorMessage: null));
     try {
-      final list = await (_camera as dynamic).detectCameras();
-      final cameras = List<DetectedGphotoCamera>.from(list ?? const []);
+      final cameras = await _camera.detectCameras();
       emit(
         state.copyWith(
           gphotoCameras: cameras,

@@ -7,6 +7,7 @@ import 'package:our_memoirs_codebase/core/utils/app_logger.dart';
 import 'camera_config.dart';
 import 'camera_config_repository.dart';
 import 'camera_service.dart';
+import 'detected_gphoto_camera.dart';
 import 'webcam_camera_service.dart';
 import 'winusb_camera_service.dart';
 
@@ -22,13 +23,15 @@ class CameraManager {
   final _statusCtrl = StreamController<CameraStatus>.broadcast();
   CameraStatus _status = CameraStatus.idle;
   String? lastError;
-  static const bool _simulateWinUsb = true;
+  // static const bool _simulateWinUsb = true;
 
   Stream<CameraStatus> get statusStream => _statusCtrl.stream;
   CameraStatus get status => _status;
   CameraConfig? get config => _config;
   CameraService? get service => _service;
   CameraController? get controller => _service?.controller;
+  Stream<Uint8List> get liveViewStream =>
+      _service?.liveViewStream ?? const Stream.empty();
 
   void log(String msg) {
     debugPrint('[CameraManager] $msg');
@@ -74,6 +77,14 @@ class CameraManager {
       log('error: $e');
       setStatus(CameraStatus.error);
     }
+  }
+
+  Future<List<DetectedGphotoCamera>> detectCameras() {
+    final current = _service;
+    final winUsb = current is WinUsbCameraService
+        ? current
+        : WinUsbCameraService(config: _config ?? const CameraConfig());
+    return winUsb.detectCameras();
   }
 
   CameraService buildService(CameraConfig config) {

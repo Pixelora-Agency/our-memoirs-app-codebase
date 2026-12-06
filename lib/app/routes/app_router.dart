@@ -75,10 +75,13 @@ final GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         final String orderId = extra?['idOrder'] ?? '';
+        final DateTime time =
+            extra?['validUntil'] ??
+            DateTime.now().add(const Duration(minutes: 15));
         return fadePage(
           state: state,
           child: BlocProvider(
-            create: (context) => PaymentCubit()..startTimer(orderId),
+            create: (context) => PaymentCubit()..startTimer(orderId, time),
             child: const PaymentPage(),
           ),
         );

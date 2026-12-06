@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:our_memoirs_codebase/core/config/app_config.dart';
 
 class DioClient {
   DioClient._();
 
-  static Dio create({String baseUrl = 'http://localhost:3000/'}) {
+  static Dio create({String baseUrl = AppConfig.apiBaseUrl}) {
     final dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,

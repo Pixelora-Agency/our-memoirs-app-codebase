@@ -47,7 +47,6 @@ dependencies:
   flutter_inset_shadow: ^2.0.3
   flutter_svg: ^2.3.4
   intl: ^0.20.3
-  web_socket_channel: ^3.0.3
   camera_windows: ^0.3.1
   path: ^1.9.1
   audioplayers: 5.2.1
@@ -56,6 +55,8 @@ dependencies:
   dio: ^5.11.1
   dart_libusb: ^1.0.1
   ffi: ^2.2.0
+  socket_io_client: ^3.1.6
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

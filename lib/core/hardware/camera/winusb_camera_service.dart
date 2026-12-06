@@ -21,6 +21,11 @@ class WinUsbCameraService implements CameraService {
   String? _detectedPort;
   bool _connected = false;
   bool _busy = false;
+  final _liveCtrl = StreamController<Uint8List>.broadcast();
+
+  Process? _liveProc;
+  bool _liveRunning = false;
+  int _liveGen = 0;
 
   @override
   bool get isConnected => _connected;
@@ -29,7 +34,7 @@ class WinUsbCameraService implements CameraService {
   CameraController? get controller => null;
 
   @override
-  Stream<Uint8List> get liveViewStream => const Stream.empty();
+  Stream<Uint8List> get liveViewStream => _liveCtrl.stream;
 
   void log(String msg) => AppLogger.log('[Gphoto] $msg');
 
@@ -67,7 +72,7 @@ class WinUsbCameraService implements CameraService {
       throw StateError('gphoto2.exe not found');
     }
 
-    log('run: gphoto2 ${args.join('')}');
+    log('run: gphoto2 ${args.join(' ')}');
 
     final process = await Process.start(
       exe,
@@ -131,7 +136,7 @@ class WinUsbCameraService implements CameraService {
       final cameras = await detectCameras();
       if (cameras.isEmpty) {
         throw StateError(
-          'Camera not found at gphoto2 --auto-detect'
+          'Camera not found at gphoto2 --auto-detect.'
           'Check driver WinUsb(Zadig), cable and no one app use camera',
         );
       }
@@ -148,11 +153,114 @@ class WinUsbCameraService implements CameraService {
       _detectedPort = selected.port;
       _connected = true;
       log('Connected camera ${selected.name} at port ${selected.port}');
+      unawaited(startLiveView());
     } catch (e) {
       log('Failed to Connect: $e');
       await disconnect();
       rethrow;
     }
+  }
+
+  Future<void> startLiveView() async {
+    if (_liveRunning || !_connected || simulatedAutoDetectOutput != null) {
+      return;
+    }
+
+    final exe = _exePath ?? findExe();
+    if (exe == null) return;
+    _exePath = exe;
+
+    _liveRunning = true;
+    final gen = ++_liveGen;
+
+    final args = <String>[
+      if (_detectedPort != null) ...['--port', _detectedPort!],
+      '--capture-movie',
+      '--stdout',
+    ];
+
+    log('live view start: gphoto2 ${args.join(' ')}');
+
+    try {
+      final proc = await Process.start(
+        exe,
+        args,
+        workingDirectory: File(exe).parent.path,
+        environment: buildEnv(exe),
+      );
+
+      // Kalau selama menunggu ada stop, proses ini tidak dibutuhkan lagi
+      if (gen != _liveGen || !_connected) {
+        log('live view dibatalkan sebelum jalan');
+        proc.kill();
+        return;
+      }
+
+      _liveProc = proc;
+
+      final buf = BytesBuilder(copy: false);
+      final sw = Stopwatch()..start();
+      var lastEmit = 0;
+      var inFrame = false;
+      var prev = 0;
+
+      proc.stdout.listen((chunk) {
+        for (final b in chunk) {
+          if (!inFrame) {
+            if (prev == 0xFF && b == 0xD8) {
+              inFrame = true;
+              buf.clear();
+              buf.addByte(0xFF);
+              buf.addByte(0xD8);
+            }
+          } else {
+            buf.addByte(b);
+            if (prev == 0xFF && b == 0xD9) {
+              inFrame = false;
+              final frame = buf.takeBytes();
+              final now = sw.elapsedMilliseconds;
+              if (now - lastEmit >= 66 && !_liveCtrl.isClosed) {
+                lastEmit = now;
+                _liveCtrl.add(frame);
+              }
+            }
+          }
+          prev = b;
+        }
+      });
+
+      proc.stderr.transform(utf8.decoder).listen((e) => log('live err: $e'));
+
+      unawaited(
+        proc.exitCode.then((code) {
+          log('live view exit=$code');
+          if (identical(_liveProc, proc)) {
+            _liveProc = null;
+            _liveRunning = false;
+          }
+        }),
+      );
+    } catch (e) {
+      if (gen == _liveGen) {
+        _liveRunning = false;
+        _liveProc = null;
+      }
+      log('live view failed: $e');
+    }
+  }
+
+  Future<void> stopLiveView() async {
+    _liveGen++; // batalkan start yang masih menunggu Process.start
+    final p = _liveProc;
+    _liveRunning = false;
+    if (p == null) return;
+    _liveProc = null;
+    p.kill();
+    try {
+      await p.exitCode.timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    await Future.delayed(const Duration(milliseconds: 1000));
+    log('live view stopped');
   }
 
   @override
@@ -166,6 +274,7 @@ class WinUsbCameraService implements CameraService {
     }
 
     _busy = true;
+    final hadLiveView = _liveRunning;
     Directory? tempDir;
     try {
       if (simulatedAutoDetectOutput != null) {
@@ -174,21 +283,24 @@ class WinUsbCameraService implements CameraService {
       }
 
       final exe = _exePath ?? findExe();
-
       if (exe == null) {
         throw StateError('gphoto2.exe not found');
       }
-
       _exePath = exe;
+
+      // USB hanya boleh dipegang satu proses gphoto2
+      await stopLiveView();
+
       tempDir = await Directory.systemTemp.createTemp('our_memoirs_cap_');
-      final outPath = '${tempDir.path}\\captured.jpg';
+      // %C = ekstensi asli, jadi .jpg dan .cr3 tidak saling menimpa
+      final base = '${tempDir.path}\\captured';
 
       final args = <String>[
         if (_detectedPort != null) ...['--port', _detectedPort!],
         '--capture-image-and-download',
         '--force-overwrite',
         '--filename',
-        outPath,
+        '$base.%C',
       ];
 
       final res = await runGphoto(
@@ -200,16 +312,21 @@ class WinUsbCameraService implements CameraService {
       log('capture exit=${res.exitCode} out=${res.stdout} err=${res.stderr}');
 
       if (res.exitCode != 0) {
-        throw StateError("Failed Capture via Gphoto2: ${res.stderr}");
+        throw StateError('Failed Capture via Gphoto2: ${res.stderr}');
       }
 
-      final file = File(outPath);
+      final files = tempDir.listSync().whereType<File>().toList();
+      final jpg = files.firstWhere(
+        (f) {
+          final p = f.path.toLowerCase();
+          return p.endsWith('.jpg') || p.endsWith('.jpeg');
+        },
+        orElse: () => throw StateError(
+          'JPEG tidak ditemukan: ${files.map((f) => f.path).join(', ')}',
+        ),
+      );
 
-      if (!await file.exists()) {
-        throw StateError('File Capture not found $outPath');
-      }
-
-      return await file.readAsBytes();
+      return await jpg.readAsBytes();
     } finally {
       _busy = false;
       if (tempDir != null) {
@@ -217,11 +334,15 @@ class WinUsbCameraService implements CameraService {
           await tempDir.delete(recursive: true);
         } catch (_) {}
       }
+      if (hadLiveView && _connected) {
+        unawaited(startLiveView());
+      }
     }
   }
 
   @override
   Future<void> disconnect() async {
+    await stopLiveView();
     _connected = false;
     _detectedPort = null;
   }
@@ -229,5 +350,6 @@ class WinUsbCameraService implements CameraService {
   @override
   Future<void> dispose() async {
     await disconnect();
+    await _liveCtrl.close();
   }
 }
