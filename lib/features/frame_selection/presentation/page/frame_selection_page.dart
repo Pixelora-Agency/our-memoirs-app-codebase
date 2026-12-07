@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/widgets/tile_grid_painter.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 
@@ -150,6 +151,12 @@ class FrameSelectionPage extends StatelessWidget {
                                     AppButton(
                                       label: "Start Take Photo",
                                       onTap: () {
+                                        final session = context
+                                            .read<SessionCubit>();
+                                        session.pickFrame(
+                                          currentSelected.id.toString(),
+                                        );
+                                        session.confirmFrame();
                                         context.go(
                                           AppRoutes.cameraSession,
                                           extra: currentSelected,

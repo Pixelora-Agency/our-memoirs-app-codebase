@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_card.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
@@ -19,10 +22,55 @@ import '../view/skip_modal.dart';
 class PaymentPage extends StatelessWidget {
   const PaymentPage({super.key});
 
+  void _showSuccessRedirectDialog(
+    BuildContext context, {
+    required String idOrder,
+    required int quantity,
+  }) {
+    context.read<SessionCubit>().paid(
+      objectId: idOrder,
+      sessionCount: quantity,
+    );
+
+    AppDialog.show(
+      context,
+      barrierDismissible: false,
+      subHeader: DialogSubHeader(
+        icon: AppIcon(
+          AppIcons.printerIcon, // ganti icon sesuai kebutuhan
+          size: 24,
+          color: AppColors.primary700,
+        ),
+        title: "Success",
+        subTitle: "Payment successful! Preparing your session...",
+      ),
+      icon: Image.asset(
+        'assets/images/placeholder/loading.gif',
+        width: 200,
+        height: 200,
+        fit: BoxFit.cover,
+      ),
+      footer: _RedirectCountdownText(
+        seconds: 3, // ubah ke 5 kalau mau 5 detik
+        onFinished: () {
+          if (Navigator.of(context, rootNavigator: true).canPop()) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+          if (context.mounted) {
+            context.go(AppRoutes.frameSelection);
+          }
+        },
+      ),
+      type: DialogType.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
     final String qrCodeData = extra?['qrCodeData'] ?? '';
+    final String idOrder = extra?['idOrder'] ?? '';
+    final int quantity = extra?['quantity'] ?? 0;
     final theme = Theme.of(context);
     return VirtualKeyboardScaffold(
       backgroundColor: theme.colorScheme.onPrimary,
@@ -39,7 +87,14 @@ class PaymentPage extends StatelessWidget {
               );
             },
             success: () {
-              context.go(AppRoutes.frameSelection);
+              if (Navigator.of(context, rootNavigator: true).canPop()) {
+                Navigator.of(context, rootNavigator: true).pop();
+              }
+              _showSuccessRedirectDialog(
+                context,
+                idOrder: idOrder,
+                quantity: quantity,
+              );
             },
             cancelled: () {
               context.go(AppRoutes.reviewOrder);
@@ -298,6 +353,60 @@ class PaymentPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _RedirectCountdownText extends StatefulWidget {
+  final int seconds;
+  final VoidCallback onFinished;
+
+  const _RedirectCountdownText({
+    required this.seconds,
+    required this.onFinished,
+  });
+
+  @override
+  State<_RedirectCountdownText> createState() => _RedirectCountdownTextState();
+}
+
+class _RedirectCountdownTextState extends State<_RedirectCountdownText> {
+  late int _remaining;
+  Timer? _timer;
+  bool _completed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = widget.seconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remaining > 1) {
+        setState(() => _remaining--);
+      } else {
+        timer.cancel();
+        if (!_completed) {
+          _completed = true;
+          widget.onFinished();
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      "Redirecting in ${formatTime(_remaining)}",
+      style: AppTypography.bodyMedium.copyWith(color: AppColors.primary700),
     );
   }
 }

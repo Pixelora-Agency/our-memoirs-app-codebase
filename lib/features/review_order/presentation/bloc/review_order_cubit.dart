@@ -80,12 +80,13 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
       );
 
       final data = Map<String, dynamic>.from(res as Map);
+      final info = Map<String, dynamic>.from(data['additionalInfo'] ?? {});
       emit(
         ReviewOrderState.success(
           qrCodeData: (data['qrContent'] ?? '').toString(),
           idOrder: (data['objectId'] ?? '').toString(),
           validUntil: DateTime.tryParse(
-            (data['validityPeriod'] ?? '').toString(),
+            (info['validityPeriod'] ?? '').toString(),
           ),
         ),
       );

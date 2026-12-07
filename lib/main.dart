@@ -8,6 +8,7 @@ import 'package:our_memoirs_codebase/core/hardware/camera/camera_config_reposito
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
 import 'package:our_memoirs_codebase/core/hardware/printer/printer_config_repository.dart';
 import 'package:our_memoirs_codebase/core/hardware/printer/printer_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/theme/app_theme.dart';
 import 'package:our_memoirs_codebase/core/utils/app_logger.dart';
 
@@ -50,10 +51,13 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Our Memories',
-      theme: AppTheme.lightTheme,
-      routerConfig: appRouter,
+    return MultiBlocProvider(
+      providers: [BlocProvider<SessionCubit>(create: (_) => SessionCubit())],
+      child: MaterialApp.router(
+        title: 'Our Memories',
+        theme: AppTheme.lightTheme,
+        routerConfig: appRouter,
+      ),
     );
   }
 

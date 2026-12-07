@@ -8,6 +8,7 @@ import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_card.dart';
@@ -43,6 +44,7 @@ class _ResultPageState extends State<ResultPage> {
   late final TextEditingController _emailController;
   _ResultViewData? _lastData;
   bool _isLoadingDialogOpen = false;
+  bool _isFinishingSession = false;
 
   @override
   void initState() {
@@ -54,6 +56,27 @@ class _ResultPageState extends State<ResultPage> {
   void dispose() {
     _emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleSessionFinish(BuildContext context) async {
+    if (_isFinishingSession) return;
+    _isFinishingSession = true;
+
+    _closeLoadingDialogIfOpen(context);
+
+    final sessionCubit = context.read<SessionCubit>();
+    final hasMore = await sessionCubit.finishRound();
+
+    if (!context.mounted) return;
+    _isFinishingSession = false;
+
+    if (hasMore) {
+      context.go(AppRoutes.frameSelection);
+    } else {
+      await sessionCubit.clear();
+      if (!context.mounted) return;
+      context.go(AppRoutes.onboarding);
+    }
   }
 
   void _closeLoadingDialogIfOpen(BuildContext context) {
@@ -77,8 +100,7 @@ class _ResultPageState extends State<ResultPage> {
           state.maybeMap(
             (s) {
               if (s.timerCountdown == 0) {
-                _closeLoadingDialogIfOpen(context);
-                context.go(AppRoutes.onboarding);
+                _handleSessionFinish(context);
               }
             },
             loading: (_) {
@@ -441,7 +463,7 @@ class _ResultPageState extends State<ResultPage> {
                                       color: AppColors.primary700,
                                     ),
                                     onConfirm: () =>
-                                        context.go(AppRoutes.onboarding),
+                                        _handleSessionFinish(context),
                                     type: DialogType.confirm,
                                   );
                                 },

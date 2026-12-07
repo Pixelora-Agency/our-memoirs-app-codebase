@@ -77,6 +77,7 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
                   'qrCodeData': qrCodeData,
                   'idOrder': idOrder,
                   'validUntil': validUntil,
+                  'quantity': context.read<ReviewOrderCubit>().quantity,
                 },
               );
             },

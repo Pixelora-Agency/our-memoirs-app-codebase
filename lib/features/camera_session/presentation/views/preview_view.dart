@@ -11,6 +11,7 @@ import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
 import 'package:our_memoirs_codebase/core/hardware/printer/printer_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
@@ -62,6 +63,11 @@ class _PreviewViewState extends State<PreviewView> {
         }
       } else {
         timer.cancel();
+        if (!mounted) return;
+        final sessionCubit = context.read<SessionCubit>();
+        if (path != null && path.isNotEmpty) {
+          sessionCubit.resultReady(path);
+        }
         Navigator.of(context).pop();
         context.go(
           AppRoutes.result,
@@ -115,6 +121,10 @@ class _PreviewViewState extends State<PreviewView> {
           imageBytes,
           isLandscape,
         );
+        if (!mounted) return;
+        if (imagePaths != null && imagePaths!.isNotEmpty) {
+          context.read<SessionCubit>().resultReady(imagePaths!);
+        }
         setState(() {
           isSuccess = true;
         });
