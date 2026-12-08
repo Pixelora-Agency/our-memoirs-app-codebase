@@ -11,8 +11,11 @@ import 'session_state.dart';
 class SessionCubit extends Cubit<SessionState> {
   SessionCubit() : super(const SessionState());
   final RecoveryService recoveryService = RecoveryService();
+  bool _hasCheckedInitialRecovery = false;
 
-  Future<void> checkRecovery() async {
+  Future<void> checkRecovery({bool force = false}) async {
+    if (!force && _hasCheckedInitialRecovery) return;
+    _hasCheckedInitialRecovery = true;
     try {
       await SocketClient.instance.ensureConnected();
 
@@ -52,7 +55,6 @@ class SessionCubit extends Cubit<SessionState> {
         sessionCount: sessionCount,
       ),
     );
-    checkRecovery();
   }
 
   void pickFrame(String frameId) {
@@ -108,6 +110,7 @@ class SessionCubit extends Cubit<SessionState> {
     final paths = [...state.photoPaths];
     emit(const SessionState());
     await deleteFiles(paths);
+    _hasCheckedInitialRecovery = false;
   }
 
   Future<void> deleteFiles(List<String> paths) async {
