@@ -71,6 +71,8 @@ class PaymentPage extends StatelessWidget {
     final String qrCodeData = extra?['qrCodeData'] ?? '';
     final String idOrder = extra?['idOrder'] ?? '';
     final int quantity = extra?['quantity'] ?? 0;
+
+    print("CHECK $qrCodeData");
     final theme = Theme.of(context);
     return VirtualKeyboardScaffold(
       backgroundColor: theme.colorScheme.onPrimary,
@@ -216,12 +218,7 @@ class PaymentPage extends StatelessWidget {
                                           theme.colorScheme.primary,
                                     ),
                                     const SizedBox(height: 48),
-                                    Text(
-                                      "[QRIS BANK]",
-                                      style: theme.textTheme.titleLarge
-                                          ?.copyWith(color: Colors.black),
-                                    ),
-                                    const SizedBox(height: 8),
+
                                     Text(
                                       "Timer",
                                       style: theme.textTheme.titleMedium
