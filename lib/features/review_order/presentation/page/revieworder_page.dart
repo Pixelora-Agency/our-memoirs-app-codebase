@@ -451,7 +451,9 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
                               SizedBox(height: 48),
                               AppButton(
                                 label: "Proceed To Payment",
-                                onTap: () => cubit.submitPayment(),
+                                onTap: () => cubit.submitPayment(
+                                  voucherController.text.trim(),
+                                ),
                                 borderRadius: 41.5,
                                 width: 579,
                                 height: 85,

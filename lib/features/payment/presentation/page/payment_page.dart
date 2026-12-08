@@ -72,7 +72,6 @@ class PaymentPage extends StatelessWidget {
     final String idOrder = extra?['idOrder'] ?? '';
     final int quantity = extra?['quantity'] ?? 0;
 
-    print("CHECK $qrCodeData");
     final theme = Theme.of(context);
     return VirtualKeyboardScaffold(
       backgroundColor: theme.colorScheme.onPrimary,

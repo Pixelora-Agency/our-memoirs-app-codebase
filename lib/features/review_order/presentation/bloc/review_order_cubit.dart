@@ -17,7 +17,7 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   final SubmitInvoiceService service = SubmitInvoiceService();
   final SocketClient socketClient = SocketClient.instance;
 
-  static const Map<String, int> _vouchers = {'PROMO123': 10, 'DISKON50': 50};
+  // static const Map<String, int> _vouchers = {'PROMO123': 10, 'DISKON50': 50};
   static const List<int> prices = [35000, 65000, 100000, 135000, 160000];
 
   int get subtotal => prices[quantity - 1];
@@ -62,7 +62,7 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
     }
   }
 
-  Future<void> submitPayment() async {
+  Future<void> submitPayment(String voucher) async {
     emit(const ReviewOrderState.loading());
 
     try {
@@ -74,7 +74,7 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
       }
       final res = await service.submitInvoice(
         photoCount: quantity,
-        voucher: voucherCode,
+        voucher: voucher,
         socketId: currentSocketId,
         merchantCode: AppConfig.merchantCode,
       );

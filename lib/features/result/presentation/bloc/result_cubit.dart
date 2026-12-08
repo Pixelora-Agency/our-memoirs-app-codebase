@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/photo_mail_service.dart';
 import 'result_state.dart';
@@ -46,9 +45,6 @@ class ResultCubit extends Cubit<ResultState> {
     emit(const ResultState.loading());
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      // token = prefs.getString('verify_token') ?? '';
-
       final uploadedUrl = await uploadImageToStorage(imagePaths);
       final downloadUrl = await downloadImageUrl(uploadedUrl);
       final sendUrl = await sendImageUrl();
