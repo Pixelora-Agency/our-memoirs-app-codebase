@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
+import 'package:our_memoirs_codebase/core/config/app_config.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
@@ -16,6 +17,7 @@ import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
+import 'package:our_memoirs_codebase/features/camera_session/data/upload_photo_service.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/presentation/widgets/frame_preview.dart';
 import 'package:screenshot/screenshot.dart';
@@ -82,6 +84,9 @@ class _PreviewViewState extends State<PreviewView> {
   }
 
   Future<void> captureAndPrint() async {
+    final recoveryService = UploadPhotoService();
+    final objectId = context.read<SessionCubit>().state.objectId;
+
     setState(() {
       isPrinting = true;
       isSuccess = false;
@@ -116,6 +121,17 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
+        if (objectId != null) {
+          unawaited(
+            recoveryService.uploadPhoto(
+              secretKey: AppConfig.merchantSecretKey,
+              merchantCode: AppConfig.merchantCode,
+              objectId: objectId,
+              bytes: imageBytes,
+            ),
+          );
+        }
+
         final printerManager = context.read<PrinterManager>();
         imagePaths = await printerManager.printPhotoboxImage(
           imageBytes,

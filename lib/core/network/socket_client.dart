@@ -31,7 +31,7 @@ class SocketClient {
       url,
       io.OptionBuilder()
           .setTransports(['websocket'])
-          .setAuth({'authorization': wsAuthenticator})
+          .setExtraHeaders({'authorization': wsAuthenticator})
           .enableAutoConnect()
           .enableReconnection()
           .build(),
