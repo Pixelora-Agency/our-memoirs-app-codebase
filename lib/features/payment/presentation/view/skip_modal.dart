@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/bloc/keyboard_cubit.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_textfield.dart';
 
@@ -37,6 +38,7 @@ class _SkipModalState extends State<SkipModal> {
   void _handleSubmit() {
     final input = _passwordController.text.trim();
     if (input == _expectedPin) {
+      context.read<SessionCubit>().adminBypass();
       if (Navigator.of(context, rootNavigator: true).canPop()) {
         Navigator.of(context, rootNavigator: true).pop();
       }

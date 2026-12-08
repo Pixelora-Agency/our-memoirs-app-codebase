@@ -47,6 +47,17 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
+  void adminBypass({int sessionCount = 1}) {
+    emit(
+      SessionState(
+        phase: SessionPhase.selectingFrame,
+        objectId: null,
+        sessionCount: sessionCount,
+        isAdmin: true,
+      ),
+    );
+  }
+
   void paid({required String objectId, required int sessionCount}) {
     emit(
       SessionState(

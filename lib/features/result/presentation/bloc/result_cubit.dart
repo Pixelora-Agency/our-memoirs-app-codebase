@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:our_memoirs_codebase/core/config/app_config.dart';
 
 import '../../data/photo_mail_service.dart';
 import 'result_state.dart';
@@ -95,7 +96,7 @@ class ResultCubit extends Cubit<ResultState> {
   }
 
   Future<String> sendImageUrl() async {
-    return 'https://ourmemoirs.com/result/$token';
+    return AppConfig.webUrl;
   }
 
   Future<void> sendMail(String rawEmail) async {

@@ -15,6 +15,7 @@ abstract class SessionState with _$SessionState {
     String? frameId,
     @Default([]) List<String> photoPaths,
     String? imageUrl,
+    @Default(false) bool isAdmin,
   }) = _SessionState;
 
   int get remainingSessions => sessionCount - completedSessions;

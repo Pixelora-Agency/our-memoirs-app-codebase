@@ -86,6 +86,7 @@ class _PreviewViewState extends State<PreviewView> {
   Future<void> captureAndPrint() async {
     final recoveryService = UploadPhotoService();
     final objectId = context.read<SessionCubit>().state.objectId;
+    final isAdmin = context.read<SessionCubit>().state.isAdmin;
 
     setState(() {
       isPrinting = true;
@@ -121,7 +122,7 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
-        if (objectId != null) {
+        if (!isAdmin && objectId != null) {
           unawaited(
             recoveryService.uploadPhoto(
               secretKey: AppConfig.merchantSecretKey,

@@ -89,6 +89,7 @@ class _ResultPageState extends State<ResultPage> {
 
   @override
   Widget build(BuildContext context) {
+    final objectId = context.read<SessionCubit>().state.objectId;
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final cubit = context.read<ResultCubit>();
@@ -175,7 +176,7 @@ class _ResultPageState extends State<ResultPage> {
           final selectedAction = data.selectedAction;
           final qrCodeUrl = selectedAction == 'download'
               ? data.downloadUrl
-              : data.shareUrl;
+              : '${data.shareUrl}/$objectId';
           final toggleQrcode = data.isQrMode;
           final timer = data.timerCountdown;
           final isLandscape = data.isLandscape;

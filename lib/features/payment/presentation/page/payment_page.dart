@@ -51,7 +51,7 @@ class PaymentPage extends StatelessWidget {
         fit: BoxFit.cover,
       ),
       footer: _RedirectCountdownText(
-        seconds: 3, // ubah ke 5 kalau mau 5 detik
+        seconds: 3,
         onFinished: () {
           if (Navigator.of(context, rootNavigator: true).canPop()) {
             Navigator.of(context, rootNavigator: true).pop();
