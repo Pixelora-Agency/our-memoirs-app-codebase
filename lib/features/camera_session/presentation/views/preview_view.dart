@@ -4,16 +4,20 @@ import 'dart:ui';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
+import 'package:our_memoirs_codebase/core/config/app_config.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/hardware/printer/printer_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
-import 'package:our_memoirs_codebase/core/utils/printer_service.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
+import 'package:our_memoirs_codebase/features/camera_session/data/upload_photo_service.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/presentation/widgets/frame_preview.dart';
 import 'package:screenshot/screenshot.dart';
@@ -41,10 +45,12 @@ class _PreviewViewState extends State<PreviewView> {
 
   bool isPrinting = false;
   bool isSuccess = false;
+  bool photoUploaded = false;
   int seconds = 5;
   Timer? timer;
   String? imagePaths;
   StateSetter? dialogStateSetter;
+  bool isLandscape = false;
 
   void countDown(String? path) {
     timer?.cancel();
@@ -60,13 +66,30 @@ class _PreviewViewState extends State<PreviewView> {
         }
       } else {
         timer.cancel();
+        if (!mounted) return;
+        final sessionCubit = context.read<SessionCubit>();
+        if (path != null && path.isNotEmpty) {
+          sessionCubit.resultReady(path);
+        }
         Navigator.of(context).pop();
-        context.go(AppRoutes.result, extra: path);
+        context.go(
+          AppRoutes.result,
+          extra: {
+            'path': path,
+            'isLandscape':
+                widget.frame.orientation == FrameOrientation.landscape,
+          },
+        );
       }
     });
   }
 
   Future<void> captureAndPrint() async {
+    if (isPrinting) return;
+    final recoveryService = UploadPhotoService();
+    final objectId = context.read<SessionCubit>().state.objectId;
+    final isAdmin = context.read<SessionCubit>().state.isAdmin;
+
     setState(() {
       isPrinting = true;
       isSuccess = false;
@@ -101,7 +124,32 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
-        imagePaths = await PrinterService.printPhotoboxImage(imageBytes);
+        if (!isAdmin && objectId != null && !photoUploaded) {
+          photoUploaded = true;
+          unawaited(
+            recoveryService
+                .uploadPhoto(
+                  secretKey: AppConfig.merchantSecretKey,
+                  merchantCode: AppConfig.merchantCode,
+                  objectId: objectId,
+                  bytes: imageBytes,
+                )
+                .catchError((e) {
+                  photoUploaded = false;
+                  debugPrint('upload failed: $e');
+                }),
+          );
+        }
+
+        final printerManager = context.read<PrinterManager>();
+        imagePaths = await printerManager.printPhotoboxImage(
+          imageBytes,
+          isLandscape,
+        );
+        if (!mounted) return;
+        if (imagePaths != null && imagePaths!.isNotEmpty) {
+          context.read<SessionCubit>().resultReady(imagePaths!);
+        }
         setState(() {
           isSuccess = true;
         });
@@ -187,6 +235,8 @@ class _PreviewViewState extends State<PreviewView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    isLandscape = widget.frame.orientation == FrameOrientation.landscape;
+
     final List<String> imagePaths = widget.capturedPhotos
         .where((photo) => photo != null)
         .map((photo) => photo!.path)
@@ -221,15 +271,17 @@ class _PreviewViewState extends State<PreviewView> {
             ),
           ),
           Positioned(
-            bottom: 100,
-            left: 320,
+            bottom: isLandscape ? 150 : 100,
+            left: isLandscape ? 250 : 320,
             child: Transform.rotate(
               angle: -0.2,
               child: SizedBox(
-                height: 400,
-                width: 250,
+                height: isLandscape ? 300 : 400,
+                width: isLandscape ? 450 : 250,
                 child: AspectRatio(
-                  aspectRatio: 1200 / 1800, // Rasio standar photobox
+                  aspectRatio: isLandscape
+                      ? 1800 / 1200
+                      : 1200 / 1800, // Rasio standar photobox
                   child: FramePreview(
                     frame: widget.frame,
                     capturedImagePaths: imagePaths,
@@ -243,15 +295,17 @@ class _PreviewViewState extends State<PreviewView> {
             ),
           ),
           Positioned(
-            bottom: 100,
-            right: 320,
+            bottom: isLandscape ? 150 : 100,
+            right: isLandscape ? 250 : 320,
             child: Transform.rotate(
               angle: 0.2,
               child: SizedBox(
-                height: 400,
-                width: 250,
+                height: isLandscape ? 300 : 400,
+                width: isLandscape ? 450 : 250,
                 child: AspectRatio(
-                  aspectRatio: 1200 / 1800, // Rasio standar photobox
+                  aspectRatio: isLandscape
+                      ? 1800 / 1200
+                      : 1200 / 1800, // Rasio standar photobox
                   child: FramePreview(
                     frame: widget.frame,
                     capturedImagePaths: imagePaths,
@@ -305,12 +359,14 @@ class _PreviewViewState extends State<PreviewView> {
                       ),
                       SizedBox(height: 14),
                       SizedBox(
-                        height: 500,
-                        width: 360,
+                        height: isLandscape ? 450 : 500,
+                        width: isLandscape ? 650 : 360,
                         child: Screenshot(
                           controller: screenshotController,
                           child: AspectRatio(
-                            aspectRatio: 1200 / 1800, // Rasio standar photobox
+                            aspectRatio: isLandscape
+                                ? (1800 / 1200)
+                                : (1200 / 1800), // Rasio standar photobox
                             child: FramePreview(
                               frame: widget.frame,
                               capturedImagePaths: imagePaths,

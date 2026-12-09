@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/features/camera_session/presentation/bloc/camera_session_cubit.dart';
 import 'package:our_memoirs_codebase/features/camera_session/presentation/page/camera_session_page.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
@@ -74,10 +76,13 @@ final GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         final String orderId = extra?['idOrder'] ?? '';
+        final DateTime time =
+            extra?['validUntil'] ??
+            DateTime.now().add(const Duration(minutes: 15));
         return fadePage(
           state: state,
           child: BlocProvider(
-            create: (context) => PaymentCubit()..startTimer(orderId),
+            create: (context) => PaymentCubit()..startTimer(orderId, time),
             child: const PaymentPage(),
           ),
         );
@@ -100,7 +105,9 @@ final GoRouter appRouter = GoRouter(
         return fadePage(
           state: state,
           child: BlocProvider(
-            create: (context) => CameraSessionCubit()..initialPrepare(frame),
+            create: (context) =>
+                CameraSessionCubit(context.read<CameraManager>())
+                  ..initialPrepare(frame),
             child: const CameraSessionPage(),
           ),
         );
@@ -109,11 +116,16 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.result,
       pageBuilder: (context, state) {
-        final String imagePaths = state.extra as String;
+        final Map<String, dynamic> args = state.extra as Map<String, dynamic>;
+        final String imagePaths = args['path'] as String;
+        final bool isLandscape = args['isLandscape'] as bool? ?? false;
+        final String? objectId =
+            context.read<SessionCubit>().state.objectId ?? '';
         return fadePage(
           state: state,
           child: BlocProvider(
-            create: (context) => ResultCubit()..initialRender(imagePaths),
+            create: (context) =>
+                ResultCubit()..initialRender(imagePaths, isLandscape, objectId),
             child: const ResultPage(),
           ),
         );

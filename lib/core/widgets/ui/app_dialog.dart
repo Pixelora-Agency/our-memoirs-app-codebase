@@ -238,6 +238,9 @@ class _AppDialogState extends State<AppDialog> {
                   AppButton(
                     label: "Ok",
                     borderRadius: 100,
+                    height: 45,
+                    textStyle: AppTypography.bodyMedium,
+                    padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
                     onTap: () {
                       if (widget.onError != null) {
                         widget.onError!();

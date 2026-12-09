@@ -16,8 +16,11 @@ class FrameGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeTag = activeEventTag(DateTime.now());
+    final frames = sortedFrames(activeTag);
+
     return GridView.builder(
-      itemCount: dataFrames.length,
+      itemCount: frames.length,
       physics: const AlwaysScrollableScrollPhysics(),
       shrinkWrap: false,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -27,7 +30,7 @@ class FrameGrid extends StatelessWidget {
         childAspectRatio: 0.8,
       ),
       itemBuilder: (context, index) {
-        final frame = dataFrames[index];
+        final frame = frames[index];
         final isSelected = frame.id == selectedId;
 
         return GestureDetector(
@@ -45,7 +48,26 @@ class FrameGrid extends StatelessWidget {
               style: CardStyle.linearGradient,
               borderRadius: 24,
               padding: EdgeInsets.all(24),
-              child: Image.asset(frame.imageAsset, fit: BoxFit.contain),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Center(
+                      child: Image.asset(frame.imageAsset, fit: BoxFit.contain),
+                    ),
+                  ),
+                  if (frame.tag == FrameTag.christmas)
+                    Positioned(
+                      top: -10,
+                      right: 0,
+                      child: Image.asset(
+                        'assets/images/badges/christmas.png', // sesuaikan path asset badge lu
+                        width: 76, // sesuaikan ukuran badge
+                        height: 76,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );

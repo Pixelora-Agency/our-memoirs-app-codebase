@@ -56,7 +56,7 @@ extension PaymentStatePatterns on PaymentState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Initial value)?  initial,TResult Function( _Loading value)?  loading,TResult Function( _Countdown value)?  countdown,TResult Function( _Success value)?  success,TResult Function( _Expired value)?  expired,TResult Function( _Error value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Initial value)?  initial,TResult Function( _Loading value)?  loading,TResult Function( _Countdown value)?  countdown,TResult Function( _Success value)?  success,TResult Function( _Expired value)?  expired,TResult Function( _Cancelled value)?  cancelled,TResult Function( _Error value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
@@ -64,7 +64,8 @@ return initial(_that);case _Loading() when loading != null:
 return loading(_that);case _Countdown() when countdown != null:
 return countdown(_that);case _Success() when success != null:
 return success(_that);case _Expired() when expired != null:
-return expired(_that);case _Error() when error != null:
+return expired(_that);case _Cancelled() when cancelled != null:
+return cancelled(_that);case _Error() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -83,7 +84,7 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Initial value)  initial,required TResult Function( _Loading value)  loading,required TResult Function( _Countdown value)  countdown,required TResult Function( _Success value)  success,required TResult Function( _Expired value)  expired,required TResult Function( _Error value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Initial value)  initial,required TResult Function( _Loading value)  loading,required TResult Function( _Countdown value)  countdown,required TResult Function( _Success value)  success,required TResult Function( _Expired value)  expired,required TResult Function( _Cancelled value)  cancelled,required TResult Function( _Error value)  error,}){
 final _that = this;
 switch (_that) {
 case _Initial():
@@ -91,7 +92,8 @@ return initial(_that);case _Loading():
 return loading(_that);case _Countdown():
 return countdown(_that);case _Success():
 return success(_that);case _Expired():
-return expired(_that);case _Error():
+return expired(_that);case _Cancelled():
+return cancelled(_that);case _Error():
 return error(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -109,7 +111,7 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Initial value)?  initial,TResult? Function( _Loading value)?  loading,TResult? Function( _Countdown value)?  countdown,TResult? Function( _Success value)?  success,TResult? Function( _Expired value)?  expired,TResult? Function( _Error value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Initial value)?  initial,TResult? Function( _Loading value)?  loading,TResult? Function( _Countdown value)?  countdown,TResult? Function( _Success value)?  success,TResult? Function( _Expired value)?  expired,TResult? Function( _Cancelled value)?  cancelled,TResult? Function( _Error value)?  error,}){
 final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
@@ -117,7 +119,8 @@ return initial(_that);case _Loading() when loading != null:
 return loading(_that);case _Countdown() when countdown != null:
 return countdown(_that);case _Success() when success != null:
 return success(_that);case _Expired() when expired != null:
-return expired(_that);case _Error() when error != null:
+return expired(_that);case _Cancelled() when cancelled != null:
+return cancelled(_that);case _Error() when error != null:
 return error(_that);case _:
   return null;
 
@@ -135,14 +138,15 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int remainingSeconds)?  initial,TResult Function()?  loading,TResult Function( int remainingSeconds)?  countdown,TResult Function()?  success,TResult Function()?  expired,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int remainingSeconds)?  initial,TResult Function()?  loading,TResult Function( int remainingSeconds)?  countdown,TResult Function()?  success,TResult Function()?  expired,TResult Function()?  cancelled,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.remainingSeconds);case _Loading() when loading != null:
 return loading();case _Countdown() when countdown != null:
 return countdown(_that.remainingSeconds);case _Success() when success != null:
 return success();case _Expired() when expired != null:
-return expired();case _Error() when error != null:
+return expired();case _Cancelled() when cancelled != null:
+return cancelled();case _Error() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -161,14 +165,15 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int remainingSeconds)  initial,required TResult Function()  loading,required TResult Function( int remainingSeconds)  countdown,required TResult Function()  success,required TResult Function()  expired,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int remainingSeconds)  initial,required TResult Function()  loading,required TResult Function( int remainingSeconds)  countdown,required TResult Function()  success,required TResult Function()  expired,required TResult Function()  cancelled,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial(_that.remainingSeconds);case _Loading():
 return loading();case _Countdown():
 return countdown(_that.remainingSeconds);case _Success():
 return success();case _Expired():
-return expired();case _Error():
+return expired();case _Cancelled():
+return cancelled();case _Error():
 return error(_that.message);case _:
   throw StateError('Unexpected subclass');
 
@@ -186,14 +191,15 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int remainingSeconds)?  initial,TResult? Function()?  loading,TResult? Function( int remainingSeconds)?  countdown,TResult? Function()?  success,TResult? Function()?  expired,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int remainingSeconds)?  initial,TResult? Function()?  loading,TResult? Function( int remainingSeconds)?  countdown,TResult? Function()?  success,TResult? Function()?  expired,TResult? Function()?  cancelled,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.remainingSeconds);case _Loading() when loading != null:
 return loading();case _Countdown() when countdown != null:
 return countdown(_that.remainingSeconds);case _Success() when success != null:
 return success();case _Expired() when expired != null:
-return expired();case _Error() when error != null:
+return expired();case _Cancelled() when cancelled != null:
+return cancelled();case _Error() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -426,6 +432,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
     return 'PaymentState.expired()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _Cancelled implements PaymentState {
+  const _Cancelled();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Cancelled);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PaymentState.cancelled()';
 }
 
 

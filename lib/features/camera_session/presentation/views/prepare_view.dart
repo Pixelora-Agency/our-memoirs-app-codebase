@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 
@@ -10,6 +14,7 @@ class PrepareView extends StatelessWidget {
   final CameraController? controller;
   final VoidCallback onStartPressed;
   final String frameName;
+  final bool isWinUsb;
 
   const PrepareView({
     super.key,
@@ -17,11 +22,39 @@ class PrepareView extends StatelessWidget {
     required this.frameName,
     required this.controller,
     required this.onStartPressed,
+    required this.isWinUsb,
   });
+
+  Widget buildWinUsbBackground(BuildContext context) {
+    final Stream<Uint8List> stream =
+        context.read<CameraManager>().service?.liveViewStream ??
+        const Stream.empty();
+
+    return StreamBuilder<Uint8List>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final Uint8List? bytes = snapshot.data;
+        if (bytes == null || bytes.isEmpty) {
+          return Container(color: Colors.black);
+        }
+
+        return Image.memory(
+          bytes,
+          gaplessPlayback: true,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final CameraController? ctrl = controller;
+    final bool hasWebcam =
+        !isWinUsb && ctrl != null && ctrl.value.isInitialized;
 
     DateTime now = DateTime.now();
 
@@ -35,7 +68,17 @@ class PrepareView extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Positioned.fill(child: Container(color: Colors.black)),
-        if (controller != null && controller!.value.isInitialized)
+        if (isWinUsb)
+          Positioned.fill(
+            child: Center(
+              child: FractionallySizedBox(
+                widthFactor: 0.9,
+                heightFactor: 1,
+                child: ClipRRect(child: buildWinUsbBackground(context)),
+              ),
+            ),
+          )
+        else if (hasWebcam)
           Center(
             child: FractionallySizedBox(
               widthFactor: 0.9, // Mengambil 70% dari lebar layar
@@ -44,9 +87,9 @@ class PrepareView extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.cover,
                   child: SizedBox(
-                    width: controller!.value.aspectRatio,
+                    width: ctrl.value.aspectRatio,
                     height: 1.0,
-                    child: CameraPreview(controller!),
+                    child: CameraPreview(ctrl),
                   ),
                 ),
               ),

@@ -132,13 +132,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int quantity,  int totalPrice)?  initial,TResult Function()?  loading,TResult Function( int quantity,  int totalPrice)?  loaded,TResult Function( String qrCodeData,  String idOrder)?  success,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int quantity,  int totalPrice)?  initial,TResult Function()?  loading,TResult Function( int quantity,  int totalPrice,  int discount)?  loaded,TResult Function( String qrCodeData,  String idOrder,  DateTime? validUntil)?  success,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.quantity,_that.totalPrice);case _Loading() when loading != null:
 return loading();case _Loaded() when loaded != null:
-return loaded(_that.quantity,_that.totalPrice);case _Success() when success != null:
-return success(_that.qrCodeData,_that.idOrder);case _Error() when error != null:
+return loaded(_that.quantity,_that.totalPrice,_that.discount);case _Success() when success != null:
+return success(_that.qrCodeData,_that.idOrder,_that.validUntil);case _Error() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -157,13 +157,13 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int quantity,  int totalPrice)  initial,required TResult Function()  loading,required TResult Function( int quantity,  int totalPrice)  loaded,required TResult Function( String qrCodeData,  String idOrder)  success,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int quantity,  int totalPrice)  initial,required TResult Function()  loading,required TResult Function( int quantity,  int totalPrice,  int discount)  loaded,required TResult Function( String qrCodeData,  String idOrder,  DateTime? validUntil)  success,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial(_that.quantity,_that.totalPrice);case _Loading():
 return loading();case _Loaded():
-return loaded(_that.quantity,_that.totalPrice);case _Success():
-return success(_that.qrCodeData,_that.idOrder);case _Error():
+return loaded(_that.quantity,_that.totalPrice,_that.discount);case _Success():
+return success(_that.qrCodeData,_that.idOrder,_that.validUntil);case _Error():
 return error(_that.message);case _:
   throw StateError('Unexpected subclass');
 
@@ -181,13 +181,13 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int quantity,  int totalPrice)?  initial,TResult? Function()?  loading,TResult? Function( int quantity,  int totalPrice)?  loaded,TResult? Function( String qrCodeData,  String idOrder)?  success,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int quantity,  int totalPrice)?  initial,TResult? Function()?  loading,TResult? Function( int quantity,  int totalPrice,  int discount)?  loaded,TResult? Function( String qrCodeData,  String idOrder,  DateTime? validUntil)?  success,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.quantity,_that.totalPrice);case _Loading() when loading != null:
 return loading();case _Loaded() when loaded != null:
-return loaded(_that.quantity,_that.totalPrice);case _Success() when success != null:
-return success(_that.qrCodeData,_that.idOrder);case _Error() when error != null:
+return loaded(_that.quantity,_that.totalPrice,_that.discount);case _Success() when success != null:
+return success(_that.qrCodeData,_that.idOrder,_that.validUntil);case _Error() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -200,7 +200,7 @@ return error(_that.message);case _:
 
 
 class _Initial implements ReviewOrderState {
-  const _Initial({this.quantity = 1, this.totalPrice = 36000});
+  const _Initial({this.quantity = 1, this.totalPrice = 35000});
   
 
 @JsonKey() final  int quantity;
@@ -302,11 +302,12 @@ String toString() {
 
 
 class _Loaded implements ReviewOrderState {
-  const _Loaded({required this.quantity, required this.totalPrice});
+  const _Loaded({required this.quantity, required this.totalPrice, this.discount = 0});
   
 
  final  int quantity;
  final  int totalPrice;
+@JsonKey() final  int discount;
 
 /// Create a copy of ReviewOrderState
 /// with the given fields replaced by the non-null parameter values.
@@ -318,18 +319,18 @@ _$LoadedCopyWith<_Loaded> get copyWith => __$LoadedCopyWithImpl<_Loaded>(this, _
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loaded&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.totalPrice, totalPrice) || other.totalPrice == totalPrice));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loaded&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.totalPrice, totalPrice) || other.totalPrice == totalPrice)&&(identical(other.discount, discount) || other.discount == discount));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,quantity,totalPrice);
+    return Object.hash(runtimeType,quantity,totalPrice,discount);
 }
 
 @override
 String toString() {
-    return 'ReviewOrderState.loaded(quantity: $quantity, totalPrice: $totalPrice)';
+    return 'ReviewOrderState.loaded(quantity: $quantity, totalPrice: $totalPrice, discount: $discount)';
 }
 
 
@@ -340,7 +341,7 @@ abstract mixin class _$LoadedCopyWith<$Res> implements $ReviewOrderStateCopyWith
   factory _$LoadedCopyWith(_Loaded value, $Res Function(_Loaded) _then) = __$LoadedCopyWithImpl;
 @useResult
 $Res call({
- int quantity, int totalPrice
+ int quantity, int totalPrice, int discount
 });
 
 
@@ -357,10 +358,11 @@ class __$LoadedCopyWithImpl<$Res>
 
 /// Create a copy of ReviewOrderState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? quantity = null,Object? totalPrice = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? quantity = null,Object? totalPrice = null,Object? discount = null,}) {
   return _then(_Loaded(
 quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as int,totalPrice: null == totalPrice ? _self.totalPrice : totalPrice // ignore: cast_nullable_to_non_nullable
+as int,discount: null == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -372,11 +374,12 @@ as int,
 
 
 class _Success implements ReviewOrderState {
-  const _Success({required this.qrCodeData, required this.idOrder});
+  const _Success({required this.qrCodeData, required this.idOrder, this.validUntil});
   
 
  final  String qrCodeData;
  final  String idOrder;
+ final  DateTime? validUntil;
 
 /// Create a copy of ReviewOrderState
 /// with the given fields replaced by the non-null parameter values.
@@ -388,18 +391,18 @@ _$SuccessCopyWith<_Success> get copyWith => __$SuccessCopyWithImpl<_Success>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Success&&(identical(other.qrCodeData, qrCodeData) || other.qrCodeData == qrCodeData)&&(identical(other.idOrder, idOrder) || other.idOrder == idOrder));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Success&&(identical(other.qrCodeData, qrCodeData) || other.qrCodeData == qrCodeData)&&(identical(other.idOrder, idOrder) || other.idOrder == idOrder)&&(identical(other.validUntil, validUntil) || other.validUntil == validUntil));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,qrCodeData,idOrder);
+    return Object.hash(runtimeType,qrCodeData,idOrder,validUntil);
 }
 
 @override
 String toString() {
-    return 'ReviewOrderState.success(qrCodeData: $qrCodeData, idOrder: $idOrder)';
+    return 'ReviewOrderState.success(qrCodeData: $qrCodeData, idOrder: $idOrder, validUntil: $validUntil)';
 }
 
 
@@ -410,7 +413,7 @@ abstract mixin class _$SuccessCopyWith<$Res> implements $ReviewOrderStateCopyWit
   factory _$SuccessCopyWith(_Success value, $Res Function(_Success) _then) = __$SuccessCopyWithImpl;
 @useResult
 $Res call({
- String qrCodeData, String idOrder
+ String qrCodeData, String idOrder, DateTime? validUntil
 });
 
 
@@ -427,11 +430,12 @@ class __$SuccessCopyWithImpl<$Res>
 
 /// Create a copy of ReviewOrderState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? qrCodeData = null,Object? idOrder = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? qrCodeData = null,Object? idOrder = null,Object? validUntil = freezed,}) {
   return _then(_Success(
 qrCodeData: null == qrCodeData ? _self.qrCodeData : qrCodeData // ignore: cast_nullable_to_non_nullable
 as String,idOrder: null == idOrder ? _self.idOrder : idOrder // ignore: cast_nullable_to_non_nullable
-as String,
+as String,validUntil: freezed == validUntil ? _self.validUntil : validUntil // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

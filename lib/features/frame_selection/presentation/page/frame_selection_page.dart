@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/widgets/tile_grid_painter.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 
 import '../../data/frame_data.dart';
+import '../../models/frame_models.dart';
 import '../bloc/frame_selection_cubit.dart';
 import '../bloc/frame_selection_state.dart';
 import '../widgets/frame_grid.dart';
@@ -18,6 +20,8 @@ class FrameSelectionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activeTag = activeEventTag(DateTime.now());
+    final frames = sortedFrames(activeTag);
     return Scaffold(
       backgroundColor: theme.colorScheme.onPrimary,
       body: Stack(
@@ -71,7 +75,7 @@ class FrameSelectionPage extends StatelessWidget {
                               builder: ((context, state) {
                                 final currentSelected = state.maybeWhen(
                                   selectedFrame: (frame) => frame,
-                                  orElse: () => dataFrames.first,
+                                  orElse: () => frames.first,
                                 );
 
                                 return FrameGrid(
@@ -106,7 +110,7 @@ class FrameSelectionPage extends StatelessWidget {
                               builder: (context, state) {
                                 final currentSelected = state.maybeWhen(
                                   selectedFrame: (frame) => frame,
-                                  orElse: () => dataFrames.first,
+                                  orElse: () => frames.first,
                                 );
 
                                 return Column(
@@ -147,6 +151,12 @@ class FrameSelectionPage extends StatelessWidget {
                                     AppButton(
                                       label: "Start Take Photo",
                                       onTap: () {
+                                        final session = context
+                                            .read<SessionCubit>();
+                                        session.pickFrame(
+                                          currentSelected.id.toString(),
+                                        );
+                                        session.confirmFrame();
                                         context.go(
                                           AppRoutes.cameraSession,
                                           extra: currentSelected,
