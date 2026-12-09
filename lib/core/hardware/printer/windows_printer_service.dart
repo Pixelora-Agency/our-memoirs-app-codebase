@@ -93,11 +93,23 @@ class WindowsPrintingService implements PrinterService {
   ) async {
     final pdf = pw.Document();
     final image = pw.MemoryImage(imageBytes);
+    const PdfPageFormat(
+      4 * PdfPageFormat.inch,
+      6 * PdfPageFormat.inch,
+      marginAll: 0,
+    );
 
-    // 4R (4 x 6 inch) = 288 x 432 pt
     final pageFormat = isLandscape
-        ? const PdfPageFormat(432, 288, marginAll: 0)
-        : const PdfPageFormat(288, 432, marginAll: 0);
+        ? const PdfPageFormat(
+            15.24 * PdfPageFormat.cm,
+            10.16 * PdfPageFormat.cm,
+            marginAll: 0,
+          )
+        : const PdfPageFormat(
+            10.16 * PdfPageFormat.cm,
+            15.24 * PdfPageFormat.cm,
+            marginAll: 0,
+          );
 
     pdf.addPage(
       pw.Page(
