@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:our_memoirs_codebase/core/hardware/printer/printer_service.dart';
 import 'package:our_memoirs_codebase/core/hardware/printer/windows_printer_service.dart';
 import 'package:our_memoirs_codebase/core/utils/app_logger.dart';
+import 'package:printing/printing.dart';
 
 import 'printer_config.dart';
 import 'printer_config_repository.dart';
@@ -42,28 +42,21 @@ class PrinterManager {
 
   Future<List<String>> scanPrinters() async {
     if (!Platform.isWindows) {
-      throw UnsupportedError('OS Spooler printer hanya untuk Windows');
+      throw UnsupportedError('OS Spooler printer only for spooler');
     }
 
-    log('scan printers via PowerShell Get-Printer');
-    final res = await Process.run('powershell', [
-      '-NoProfile',
-      '-Command',
-      'Get-Printer | Select-Object -ExpandProperty Name',
-    ]).timeout(const Duration(seconds: 10));
+    log('scan printers via Printing.listPrinters');
+    final printers = await Printing.listPrinters().timeout(
+      const Duration(seconds: 30),
+    );
 
-    if (res.exitCode != 0) {
-      throw StateError('Get-Printer gagal: ${res.stderr}');
-    }
-
-    final list = const LineSplitter()
-        .convert(res.stdout.toString())
-        .map((e) => e.trim())
+    final list = printers
+        .map((p) => p.name.trim())
         .where((e) => e.isNotEmpty)
         .toList();
 
     _availablePrinters = list;
-    log('ditemukan ${list.length} printer -> $list');
+    log('found ${list.length} printer -> $list');
     return list;
   }
 

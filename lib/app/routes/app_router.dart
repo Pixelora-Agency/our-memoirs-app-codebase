@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/features/camera_session/presentation/bloc/camera_session_cubit.dart';
 import 'package:our_memoirs_codebase/features/camera_session/presentation/page/camera_session_page.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
@@ -118,11 +119,13 @@ final GoRouter appRouter = GoRouter(
         final Map<String, dynamic> args = state.extra as Map<String, dynamic>;
         final String imagePaths = args['path'] as String;
         final bool isLandscape = args['isLandscape'] as bool? ?? false;
+        final String? objectId =
+            context.read<SessionCubit>().state.objectId ?? '';
         return fadePage(
           state: state,
           child: BlocProvider(
             create: (context) =>
-                ResultCubit()..initialRender(imagePaths, isLandscape),
+                ResultCubit()..initialRender(imagePaths, isLandscape, objectId),
             child: const ResultPage(),
           ),
         );

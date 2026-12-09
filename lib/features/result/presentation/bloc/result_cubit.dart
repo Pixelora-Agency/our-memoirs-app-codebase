@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/config/app_config.dart';
 
+import '../../data/get_image_service.dart';
 import '../../data/photo_mail_service.dart';
 import 'result_state.dart';
 
@@ -13,6 +14,7 @@ class ResultCubit extends Cubit<ResultState> {
   String? token;
   Timer? timer;
   final PhotoMailService mailService = PhotoMailService();
+  final GetImageService imageService = GetImageService();
 
   String _imagePaths = '';
   String _selectedAction = 'download';
@@ -42,12 +44,15 @@ class ResultCubit extends Cubit<ResultState> {
     _emitResult();
   }
 
-  Future<void> initialRender(String imagePaths, bool isLandscape) async {
+  Future<void> initialRender(
+    String imagePaths,
+    bool isLandscape,
+    String? objectId,
+  ) async {
     emit(const ResultState.loading());
 
     try {
-      final uploadedUrl = await uploadImageToStorage(imagePaths);
-      final downloadUrl = await downloadImageUrl(uploadedUrl);
+      final downloadUrl = await downloadImageUrl(objectId ?? '');
       final sendUrl = await sendImageUrl();
 
       _imagePaths = imagePaths;
@@ -89,10 +94,10 @@ class ResultCubit extends Cubit<ResultState> {
     return 'https://ourmemoirs.com/photos/hasil.jpg';
   }
 
-  Future<String> downloadImageUrl(String uploadedUrl) async {
-    if (uploadedUrl.isEmpty) return '';
+  Future<String> downloadImageUrl(String objectId) async {
+    if (objectId.isEmpty) return '';
 
-    return 'https://ourmemoirs.com/photos/$uploadedUrl';
+    return imageService.getImageUrl(objectId);
   }
 
   Future<String> sendImageUrl() async {

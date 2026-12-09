@@ -45,6 +45,7 @@ class _PreviewViewState extends State<PreviewView> {
 
   bool isPrinting = false;
   bool isSuccess = false;
+  bool photoUploaded = false;
   int seconds = 5;
   Timer? timer;
   String? imagePaths;
@@ -84,6 +85,7 @@ class _PreviewViewState extends State<PreviewView> {
   }
 
   Future<void> captureAndPrint() async {
+    if (isPrinting) return;
     final recoveryService = UploadPhotoService();
     final objectId = context.read<SessionCubit>().state.objectId;
     final isAdmin = context.read<SessionCubit>().state.isAdmin;
@@ -122,14 +124,20 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
-        if (!isAdmin && objectId != null) {
+        if (!isAdmin && objectId != null && !photoUploaded) {
+          photoUploaded = true;
           unawaited(
-            recoveryService.uploadPhoto(
-              secretKey: AppConfig.merchantSecretKey,
-              merchantCode: AppConfig.merchantCode,
-              objectId: objectId,
-              bytes: imageBytes,
-            ),
+            recoveryService
+                .uploadPhoto(
+                  secretKey: AppConfig.merchantSecretKey,
+                  merchantCode: AppConfig.merchantCode,
+                  objectId: objectId,
+                  bytes: imageBytes,
+                )
+                .catchError((e) {
+                  photoUploaded = false;
+                  debugPrint('upload failed: $e');
+                }),
           );
         }
 
