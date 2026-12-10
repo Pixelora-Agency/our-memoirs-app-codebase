@@ -4,8 +4,10 @@ import 'package:our_memoirs_codebase/features/frame_selection/models/frame_model
 part 'frame_selection_state.freezed.dart';
 
 @freezed
-class FrameState with _$FrameState {
-  const factory FrameState.initial() = _Initial;
-  const factory FrameState.selectedFrame({required FrameModel selectedFrame}) =
-      _SelectedFrame;
+abstract class FrameState with _$FrameState {
+  const factory FrameState({
+    @Default(60) int remainingSeconds,
+    FrameModel? selectedFrame,
+    @Default(false) bool isExpired,
+  }) = _FrameState;
 }

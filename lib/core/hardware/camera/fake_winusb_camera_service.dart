@@ -7,7 +7,7 @@ import 'camera_config.dart';
 import 'camera_service.dart';
 
 class FakeWinUsbCameraService implements CameraService {
-  FakeWinUsbCameraService({required CameraConfig config}) : _config = config;
+  FakeWinUsbCameraService(this._config);
 
   CameraConfig _config;
   Uint8List? _frame;

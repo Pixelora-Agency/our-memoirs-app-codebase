@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:our_memoirs_codebase/app/routes/app_router.dart';
-import 'package:our_memoirs_codebase/core/config/app_config.dart';
 import 'package:our_memoirs_codebase/core/constants/app_colors.dart';
 import 'package:our_memoirs_codebase/core/constants/app_icons.dart';
 import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
@@ -48,9 +47,38 @@ class _PreviewViewState extends State<PreviewView> {
   bool photoUploaded = false;
   int seconds = 5;
   Timer? timer;
+
+  int printSeconds = 60;
+  Timer? printTimer;
+
   String? imagePaths;
   StateSetter? dialogStateSetter;
   bool isLandscape = false;
+
+  void startPrintCountdown() {
+    printTimer?.cancel();
+    setState(() {
+      printSeconds = 60;
+    });
+
+    printTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (isPrinting) {
+        t.cancel();
+        return;
+      }
+      if (printSeconds > 1) {
+        setState(() => printSeconds--);
+      } else {
+        t.cancel();
+        setState(() => printSeconds = 0);
+        captureAndPrint();
+      }
+    });
+  }
 
   void countDown(String? path) {
     timer?.cancel();
@@ -86,9 +114,11 @@ class _PreviewViewState extends State<PreviewView> {
 
   Future<void> captureAndPrint() async {
     if (isPrinting) return;
-    final recoveryService = UploadPhotoService();
-    final objectId = context.read<SessionCubit>().state.objectId;
-    final isAdmin = context.read<SessionCubit>().state.isAdmin;
+    printTimer?.cancel();
+    final printerManager = context.read<PrinterManager>();
+
+    final uploadService = UploadPhotoRepo();
+    final session = context.read<SessionCubit>();
 
     setState(() {
       isPrinting = true;
@@ -124,24 +154,25 @@ class _PreviewViewState extends State<PreviewView> {
       );
 
       if (imageBytes != null && mounted) {
-        if (!isAdmin && objectId != null && !photoUploaded) {
+        if (!session.state.isAdmin &&
+            session.state.objectId != null &&
+            !photoUploaded) {
           photoUploaded = true;
-          unawaited(
-            recoveryService
-                .uploadPhoto(
-                  secretKey: AppConfig.merchantSecretKey,
-                  merchantCode: AppConfig.merchantCode,
-                  objectId: objectId,
-                  bytes: imageBytes,
-                )
-                .catchError((e) {
-                  photoUploaded = false;
-                  debugPrint('upload failed: $e');
-                }),
-          );
+
+          final photos = <Uint8List>[imageBytes, ...session.pendingImages];
+
+          try {
+            await uploadService.uploadSession(
+              session: session,
+              objectId: session.state.objectId!,
+              photos: photos,
+            );
+          } catch (e) {
+            photoUploaded = false;
+            debugPrint('upload failed: $e');
+          }
         }
 
-        final printerManager = context.read<PrinterManager>();
         imagePaths = await printerManager.printPhotoboxImage(
           imageBytes,
           isLandscape,
@@ -224,11 +255,13 @@ class _PreviewViewState extends State<PreviewView> {
   @override
   void initState() {
     super.initState();
+    startPrintCountdown();
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    printTimer?.cancel();
     super.dispose();
   }
 
@@ -382,7 +415,7 @@ class _PreviewViewState extends State<PreviewView> {
                       AppButton(
                         width: 579,
                         height: 72,
-                        label: "Print",
+                        label: "Print (${formatTime(printSeconds)})",
                         borderRadius: 100,
                         padding: EdgeInsets.symmetric(
                           vertical: 2,

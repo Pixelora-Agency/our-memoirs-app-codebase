@@ -205,27 +205,22 @@ class PaymentPage extends StatelessWidget {
                                 borderRadius: 24,
                                 width: 396,
                                 height: 577,
-                                padding: const EdgeInsets.all(48),
+                                padding: const EdgeInsets.all(36),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     QrImageView(
                                       data: qrCodeData,
                                       version: QrVersions.auto,
-                                      size: 300,
+                                      size: 350,
                                       foregroundColor:
                                           theme.colorScheme.primary,
                                     ),
-                                    const SizedBox(height: 48),
-
-                                    Text(
-                                      "Timer",
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            color: AppColors.textBase,
-                                            fontWeight:
-                                                AppTypography.weightBold,
-                                          ),
+                                    const SizedBox(height: 20),
+                                    Image.asset(
+                                      'assets/images/placeholder/qris.png',
+                                      height: 32,
+                                      fit: BoxFit.contain,
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
@@ -234,7 +229,8 @@ class PaymentPage extends StatelessWidget {
                                           ?.copyWith(
                                             color: AppColors.textBase,
                                             fontWeight:
-                                                AppTypography.weightBold,
+                                                AppTypography.weightMedium,
+                                            fontSize: AppTypography.sizeXl,
                                           ),
                                     ),
                                   ],
@@ -304,16 +300,23 @@ class PaymentPage extends StatelessWidget {
                           pageBuilder: (dialogContext, _, __) {
                             return VirtualKeyboardScaffold(
                               backgroundColor: Colors.transparent,
-                              body: Center(
-                                child: Dialog(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  child: const SizedBox(
-                                    width: 420,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(20),
-                                      child: SkipModal(),
+                              body: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(dialogContext).pop(),
+                                child: Center(
+                                  child: GestureDetector(
+                                    onTap: () {},
+                                    child: Dialog(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                      ),
+                                      child: const SizedBox(
+                                        width: 420,
+                                        child: Padding(
+                                          padding: EdgeInsets.all(20),
+                                          child: SkipModal(),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

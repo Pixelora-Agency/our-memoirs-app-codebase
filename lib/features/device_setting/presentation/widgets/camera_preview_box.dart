@@ -45,7 +45,7 @@ class CameraPreviewBox extends StatelessWidget {
               snap.data!,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (_, _, _) =>
                   _placeholder('Waiting for live view...'),
             );
           },

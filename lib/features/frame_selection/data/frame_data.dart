@@ -11,9 +11,9 @@ final List<FrameModel> dataFrames = [
     tag: FrameTag.general,
     slotCount: 3,
     photoPositions: [
-      PhotoSlot(left: 400, top: 50, width: 610, height: 500),
-      PhotoSlot(left: 400, top: 600, width: 610, height: 500),
-      PhotoSlot(left: 400, top: 1110, width: 610, height: 500),
+      PhotoSlot(left: 400, top: 50, width: 615, height: 500),
+      PhotoSlot(left: 400, top: 600, width: 615, height: 500),
+      PhotoSlot(left: 400, top: 1110, width: 615, height: 500),
     ],
   ),
 
@@ -257,7 +257,7 @@ final List<FrameModel> dataFrames = [
         ),
       ),
       PhotoSlot(
-        left: 1300,
+        left: 1310,
         top: 320,
         width: 300,
         height: 350,
@@ -272,7 +272,7 @@ final List<FrameModel> dataFrames = [
       // 4. Jendela bawah kiri
       PhotoSlot(left: 1005, top: 675, width: 300, height: 350),
       // 5. Jendela bawah kanan
-      PhotoSlot(left: 1300, top: 675, width: 300, height: 350),
+      PhotoSlot(left: 1310, top: 675, width: 300, height: 350),
     ],
   ),
   const FrameModel(
@@ -335,13 +335,13 @@ final List<FrameModel> dataFrames = [
       // 1. Kotak besar di kiri
       PhotoSlot(left: 85, top: 260, width: 750, height: 655),
       // 2. Kanan atas kiri
-      PhotoSlot(left: 925, top: 105, width: 420, height: 550),
+      PhotoSlot(left: 915, top: 105, width: 450, height: 550),
       // 3. Kanan atas kanan
-      PhotoSlot(left: 1360, top: 105, width: 420, height: 550),
+      PhotoSlot(left: 1360, top: 105, width: 450, height: 550),
       // 4. Kanan bawah kiri
-      PhotoSlot(left: 925, top: 635, width: 420, height: 550),
+      PhotoSlot(left: 915, top: 635, width: 450, height: 550),
       // 5. Kanan bawah kanan
-      PhotoSlot(left: 1360, top: 635, width: 420, height: 550),
+      PhotoSlot(left: 1360, top: 635, width: 450, height: 550),
     ],
   ),
   const FrameModel(
@@ -356,11 +356,11 @@ final List<FrameModel> dataFrames = [
       // 2-4. Baris 1 bawah (3 slot)
       PhotoSlot(left: 10, top: 885, width: 390, height: 410),
       PhotoSlot(left: 410, top: 885, width: 390, height: 410),
-      PhotoSlot(left: 810, top: 885, width: 390, height: 410),
+      PhotoSlot(left: 805, top: 885, width: 390, height: 410),
       // 5-7. Baris 2 bawah (3 slot)
       PhotoSlot(left: 10, top: 1290, width: 390, height: 410),
       PhotoSlot(left: 410, top: 1290, width: 390, height: 410),
-      PhotoSlot(left: 810, top: 1290, width: 390, height: 410),
+      PhotoSlot(left: 805, top: 1290, width: 390, height: 410),
     ],
   ),
   const FrameModel(
