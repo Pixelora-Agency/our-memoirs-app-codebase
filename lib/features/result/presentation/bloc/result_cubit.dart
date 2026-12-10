@@ -52,14 +52,14 @@ class ResultCubit extends Cubit<ResultState> {
     emit(const ResultState.loading());
 
     try {
-      final downloadUrl = await downloadImageUrl(objectId ?? '');
-      // final sendUrl = await sendImageUrl();
+      // final downloadUrl = await downloadImageUrl(objectId ?? '');
+      final sendUrl = await sendImageUrl();
 
       _imagePaths = imagePaths;
       _selectedAction = 'download';
       _isQrMode = true;
-      _downloadUrl = 'sendUrl';
-      _shareUrl = downloadUrl;
+      _downloadUrl = sendUrl;
+      _shareUrl = "downloadUrl";
       _timerCountdown = 120;
       _isLandscape = isLandscape;
 
