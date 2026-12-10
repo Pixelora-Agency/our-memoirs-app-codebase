@@ -13,7 +13,6 @@ import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_card.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
-import 'package:our_memoirs_codebase/core/widgets/ui/app_dropdown.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_switchtab.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_textfield.dart';
@@ -175,7 +174,7 @@ class _ResultPageState extends State<ResultPage> {
           final imagePath = data.imagePaths;
           final selectedAction = data.selectedAction;
           final qrCodeUrl = selectedAction == 'download'
-              ? data.downloadUrl
+              ? '${data.downloadUrl}/$objectId'
               : '${data.shareUrl}/$objectId';
           final toggleQrcode = data.isQrMode;
           final timer = data.timerCountdown;
@@ -297,21 +296,21 @@ class _ResultPageState extends State<ResultPage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                AppDropdown(
-                                  item: const [
-                                    Item(
-                                      label: 'Download Image',
-                                      value: 'download',
-                                    ),
-                                    Item(label: 'Send Image', value: 'send'),
-                                  ],
-                                  initialValue: selectedAction,
-                                  onSelected: (String? selectedValue) {
-                                    if (selectedValue != null) {
-                                      cubit.changeAction(selectedValue);
-                                    }
-                                  },
-                                ),
+                                // AppDropdown(
+                                //   item: const [
+                                //     Item(
+                                //       label: 'Download Image',
+                                //       value: 'download',
+                                //     ),
+                                //     Item(label: 'Send Image', value: 'send'),
+                                //   ],
+                                //   initialValue: selectedAction,
+                                //   onSelected: (String? selectedValue) {
+                                //     if (selectedValue != null) {
+                                //       cubit.changeAction(selectedValue);
+                                //     }
+                                //   },
+                                // ),
                                 const SizedBox(height: 8),
                                 AppSwitchTab(
                                   labels: const ['QR Code', 'Send to Email'],
@@ -361,7 +360,7 @@ class _ResultPageState extends State<ResultPage> {
                                       child: AppCard(
                                         padding: const EdgeInsets.all(24),
                                         child: QrImageView(
-                                          data: (qrCodeUrl ?? '').toString(),
+                                          data: (qrCodeUrl).toString(),
                                           version: QrVersions.auto,
                                           size: 250,
                                           foregroundColor:

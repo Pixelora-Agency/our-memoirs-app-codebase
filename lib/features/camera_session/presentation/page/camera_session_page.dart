@@ -24,24 +24,12 @@ class CameraSessionPage extends StatelessWidget {
             previous.runtimeType != current.runtimeType,
         listener: ((context, state) {
           state.maybeWhen(
-            ready:
-                (
-                  _,
-                  __,
-                  ___,
-                  ____,
-                  _____,
-                  ______,
-                  _______,
-                  ________,
-                  _________,
-                  __________,
-                ) {
-                  final sessionCubit = context.read<SessionCubit>();
-                  if (sessionCubit.state.phase == SessionPhase.preparing) {
-                    sessionCubit.startShooting();
-                  }
-                },
+            ready: (_, _, _, _, _, _, _, _, _, _) {
+              final sessionCubit = context.read<SessionCubit>();
+              if (sessionCubit.state.phase == SessionPhase.preparing) {
+                sessionCubit.startShooting();
+              }
+            },
             orElse: () {},
           );
         }),

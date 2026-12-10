@@ -53,13 +53,13 @@ class ResultCubit extends Cubit<ResultState> {
 
     try {
       final downloadUrl = await downloadImageUrl(objectId ?? '');
-      final sendUrl = await sendImageUrl();
+      // final sendUrl = await sendImageUrl();
 
       _imagePaths = imagePaths;
       _selectedAction = 'download';
       _isQrMode = true;
-      _downloadUrl = downloadUrl;
-      _shareUrl = sendUrl;
+      _downloadUrl = 'sendUrl';
+      _shareUrl = downloadUrl;
       _timerCountdown = 120;
       _isLandscape = isLandscape;
 
@@ -94,11 +94,11 @@ class ResultCubit extends Cubit<ResultState> {
     return 'https://ourmemoirs.com/photos/hasil.jpg';
   }
 
-  Future<String> downloadImageUrl(String objectId) async {
-    if (objectId.isEmpty) return '';
+  // Future<String> downloadImageUrl(String objectId) async {
+  //   if (objectId.isEmpty) return '';
 
-    return imageService.getImageUrl(objectId);
-  }
+  //   return imageService.getImageUrl(objectId);
+  // }
 
   Future<String> sendImageUrl() async {
     return AppConfig.webUrl;

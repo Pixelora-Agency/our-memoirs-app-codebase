@@ -15,30 +15,68 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FrameState {
 
-
+ int get remainingSeconds; FrameModel? get selectedFrame; bool get isExpired;
+/// Create a copy of FrameState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FrameStateCopyWith<FrameState> get copyWith => _$FrameStateCopyWithImpl<FrameState>(this as FrameState, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is FrameState);
+  final _this = this as FrameState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FrameState&&(identical(other.remainingSeconds, _this.remainingSeconds) || other.remainingSeconds == _this.remainingSeconds)&&(identical(other.selectedFrame, _this.selectedFrame) || other.selectedFrame == _this.selectedFrame)&&(identical(other.isExpired, _this.isExpired) || other.isExpired == _this.isExpired));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode {
+  final _this = this as FrameState;
+  return Object.hash(runtimeType,_this.remainingSeconds,_this.selectedFrame,_this.isExpired);
+}
 
 @override
 String toString() {
-    return 'FrameState()';
+  final _this = this as FrameState;
+  return 'FrameState(remainingSeconds: ${_this.remainingSeconds}, selectedFrame: ${_this.selectedFrame}, isExpired: ${_this.isExpired})';
 }
 
 
 }
 
 /// @nodoc
-class $FrameStateCopyWith<$Res>  {
-$FrameStateCopyWith(FrameState _, $Res Function(FrameState) __);
+abstract mixin class $FrameStateCopyWith<$Res>  {
+  factory $FrameStateCopyWith(FrameState value, $Res Function(FrameState) _then) = _$FrameStateCopyWithImpl;
+@useResult
+$Res call({
+ int remainingSeconds, FrameModel? selectedFrame, bool isExpired
+});
+
+
+
+
+}
+/// @nodoc
+class _$FrameStateCopyWithImpl<$Res>
+    implements $FrameStateCopyWith<$Res> {
+  _$FrameStateCopyWithImpl(this._self, this._then);
+
+  final FrameState _self;
+  final $Res Function(FrameState) _then;
+
+/// Create a copy of FrameState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? remainingSeconds = null,Object? selectedFrame = freezed,Object? isExpired = null,}) {
+  return _then(FrameState(
+remainingSeconds: null == remainingSeconds ? _self.remainingSeconds : remainingSeconds // ignore: cast_nullable_to_non_nullable
+as int,selectedFrame: freezed == selectedFrame ? _self.selectedFrame : selectedFrame // ignore: cast_nullable_to_non_nullable
+as FrameModel?,isExpired: null == isExpired ? _self.isExpired : isExpired // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
 }
 
 
@@ -56,12 +94,11 @@ extension FrameStatePatterns on FrameState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Initial value)?  initial,TResult Function( _SelectedFrame value)?  selectedFrame,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FrameState value)?  $default,{required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case _Initial() when initial != null:
-return initial(_that);case _SelectedFrame() when selectedFrame != null:
-return selectedFrame(_that);case _:
+case _FrameState() when $default != null:
+return $default(_that);case _:
   return orElse();
 
 }
@@ -79,12 +116,11 @@ return selectedFrame(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Initial value)  initial,required TResult Function( _SelectedFrame value)  selectedFrame,}){
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FrameState value)  $default,){
 final _that = this;
 switch (_that) {
-case _Initial():
-return initial(_that);case _SelectedFrame():
-return selectedFrame(_that);case _:
+case _FrameState():
+return $default(_that);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -101,12 +137,11 @@ return selectedFrame(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Initial value)?  initial,TResult? Function( _SelectedFrame value)?  selectedFrame,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FrameState value)?  $default,){
 final _that = this;
 switch (_that) {
-case _Initial() when initial != null:
-return initial(_that);case _SelectedFrame() when selectedFrame != null:
-return selectedFrame(_that);case _:
+case _FrameState() when $default != null:
+return $default(_that);case _:
   return null;
 
 }
@@ -123,11 +158,10 @@ return selectedFrame(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function( FrameModel selectedFrame)?  selectedFrame,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int remainingSeconds,  FrameModel? selectedFrame,  bool isExpired)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case _Initial() when initial != null:
-return initial();case _SelectedFrame() when selectedFrame != null:
-return selectedFrame(_that.selectedFrame);case _:
+case _FrameState() when $default != null:
+return $default(_that.remainingSeconds,_that.selectedFrame,_that.isExpired);case _:
   return orElse();
 
 }
@@ -145,11 +179,10 @@ return selectedFrame(_that.selectedFrame);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function( FrameModel selectedFrame)  selectedFrame,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int remainingSeconds,  FrameModel? selectedFrame,  bool isExpired)  $default,) {final _that = this;
 switch (_that) {
-case _Initial():
-return initial();case _SelectedFrame():
-return selectedFrame(_that.selectedFrame);case _:
+case _FrameState():
+return $default(_that.remainingSeconds,_that.selectedFrame,_that.isExpired);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -166,11 +199,10 @@ return selectedFrame(_that.selectedFrame);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function( FrameModel selectedFrame)?  selectedFrame,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int remainingSeconds,  FrameModel? selectedFrame,  bool isExpired)?  $default,) {final _that = this;
 switch (_that) {
-case _Initial() when initial != null:
-return initial();case _SelectedFrame() when selectedFrame != null:
-return selectedFrame(_that.selectedFrame);case _:
+case _FrameState() when $default != null:
+return $default(_that.remainingSeconds,_that.selectedFrame,_that.isExpired);case _:
   return null;
 
 }
@@ -181,77 +213,47 @@ return selectedFrame(_that.selectedFrame);case _:
 /// @nodoc
 
 
-class _Initial implements FrameState {
-  const _Initial();
+class _FrameState implements FrameState {
+  const _FrameState({this.remainingSeconds = 60, this.selectedFrame, this.isExpired = false});
   
 
-
-
-
-
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Initial);
-}
-
-
-@override
-int get hashCode => runtimeType.hashCode;
-
-@override
-String toString() {
-    return 'FrameState.initial()';
-}
-
-
-}
-
-
-
-
-/// @nodoc
-
-
-class _SelectedFrame implements FrameState {
-  const _SelectedFrame({required this.selectedFrame});
-  
-
- final  FrameModel selectedFrame;
+@override@JsonKey() final  int remainingSeconds;
+@override final  FrameModel? selectedFrame;
+@override@JsonKey() final  bool isExpired;
 
 /// Create a copy of FrameState
 /// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
+@override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-_$SelectedFrameCopyWith<_SelectedFrame> get copyWith => __$SelectedFrameCopyWithImpl<_SelectedFrame>(this, _$identity);
+_$FrameStateCopyWith<_FrameState> get copyWith => __$FrameStateCopyWithImpl<_FrameState>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SelectedFrame&&(identical(other.selectedFrame, selectedFrame) || other.selectedFrame == selectedFrame));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FrameState&&(identical(other.remainingSeconds, remainingSeconds) || other.remainingSeconds == remainingSeconds)&&(identical(other.selectedFrame, selectedFrame) || other.selectedFrame == selectedFrame)&&(identical(other.isExpired, isExpired) || other.isExpired == isExpired));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,selectedFrame);
+    return Object.hash(runtimeType,remainingSeconds,selectedFrame,isExpired);
 }
 
 @override
 String toString() {
-    return 'FrameState.selectedFrame(selectedFrame: $selectedFrame)';
+    return 'FrameState(remainingSeconds: $remainingSeconds, selectedFrame: $selectedFrame, isExpired: $isExpired)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class _$SelectedFrameCopyWith<$Res> implements $FrameStateCopyWith<$Res> {
-  factory _$SelectedFrameCopyWith(_SelectedFrame value, $Res Function(_SelectedFrame) _then) = __$SelectedFrameCopyWithImpl;
-@useResult
+abstract mixin class _$FrameStateCopyWith<$Res> implements $FrameStateCopyWith<$Res> {
+  factory _$FrameStateCopyWith(_FrameState value, $Res Function(_FrameState) _then) = __$FrameStateCopyWithImpl;
+@override @useResult
 $Res call({
- FrameModel selectedFrame
+ int remainingSeconds, FrameModel? selectedFrame, bool isExpired
 });
 
 
@@ -259,19 +261,21 @@ $Res call({
 
 }
 /// @nodoc
-class __$SelectedFrameCopyWithImpl<$Res>
-    implements _$SelectedFrameCopyWith<$Res> {
-  __$SelectedFrameCopyWithImpl(this._self, this._then);
+class __$FrameStateCopyWithImpl<$Res>
+    implements _$FrameStateCopyWith<$Res> {
+  __$FrameStateCopyWithImpl(this._self, this._then);
 
-  final _SelectedFrame _self;
-  final $Res Function(_SelectedFrame) _then;
+  final _FrameState _self;
+  final $Res Function(_FrameState) _then;
 
 /// Create a copy of FrameState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? selectedFrame = null,}) {
-  return _then(_SelectedFrame(
-selectedFrame: null == selectedFrame ? _self.selectedFrame : selectedFrame // ignore: cast_nullable_to_non_nullable
-as FrameModel,
+@override @pragma('vm:prefer-inline') $Res call({Object? remainingSeconds = null,Object? selectedFrame = freezed,Object? isExpired = null,}) {
+  return _then(_FrameState(
+remainingSeconds: null == remainingSeconds ? _self.remainingSeconds : remainingSeconds // ignore: cast_nullable_to_non_nullable
+as int,selectedFrame: freezed == selectedFrame ? _self.selectedFrame : selectedFrame // ignore: cast_nullable_to_non_nullable
+as FrameModel?,isExpired: null == isExpired ? _self.isExpired : isExpired // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

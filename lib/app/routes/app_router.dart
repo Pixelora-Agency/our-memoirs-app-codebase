@@ -93,7 +93,7 @@ final GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) => fadePage(
         state: state,
         child: BlocProvider(
-          create: (context) => FrameCubit(),
+          create: (context) => FrameCubit()..startTimer(),
           child: const FrameSelectionPage(),
         ),
       ),
@@ -105,9 +105,10 @@ final GoRouter appRouter = GoRouter(
         return fadePage(
           state: state,
           child: BlocProvider(
-            create: (context) =>
-                CameraSessionCubit(context.read<CameraManager>())
-                  ..initialPrepare(frame),
+            create: (context) => CameraSessionCubit(
+              context.read<CameraManager>(),
+              context.read<SessionCubit>(),
+            )..initialPrepare(frame),
             child: const CameraSessionPage(),
           ),
         );
@@ -119,7 +120,7 @@ final GoRouter appRouter = GoRouter(
         final Map<String, dynamic> args = state.extra as Map<String, dynamic>;
         final String imagePaths = args['path'] as String;
         final bool isLandscape = args['isLandscape'] as bool? ?? false;
-        final String? objectId =
+        final String objectId =
             context.read<SessionCubit>().state.objectId ?? '';
         return fadePage(
           state: state,

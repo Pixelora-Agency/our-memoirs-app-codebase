@@ -7,14 +7,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_config.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 import 'package:our_memoirs_codebase/core/utils/crop_photo_ratio.dart';
 import 'package:our_memoirs_codebase/core/utils/photo_path.dart';
+import 'package:our_memoirs_codebase/features/camera_session/data/upload_photo_service.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 
 import 'camera_session_state.dart';
 
 class CameraSessionCubit extends Cubit<CameraSessionState> {
-  CameraSessionCubit(this.cameraManager)
+  CameraSessionCubit(this.cameraManager, this.sessionCubit)
     : super(const CameraSessionState.initial());
 
   CameraController? get _activeController => cameraManager.controller;
@@ -22,12 +24,16 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
   Timer? prepareTimer;
 
   Timer? cameraSessionTimer;
+  final SessionCubit sessionCubit;
 
   FrameModel? currentFrame;
+  static const String uploadUrlKey = 'upload_url';
 
   bool _isPreparing = false;
   bool _isWinUsb = false;
   String _activeCameraName = 'External Camera';
+  final UploadPhotoDatabase servicePhoto = UploadPhotoDatabase();
+  final UploadPhotoRepo serviceRepo = UploadPhotoRepo();
 
   final AudioPlayer? audioPlayer = AudioPlayer();
 
@@ -38,6 +44,7 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
     _isPreparing = true;
 
     currentFrame = frame;
+
     emit(const CameraSessionState.loading());
 
     try {
@@ -225,6 +232,8 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
 
       await cropToAspectRatio(savePath, slotRatio);
 
+      final bytes = await File(savePath).readAsBytes();
+      sessionCubit.replacePendingImageAt(currentState.currentSlotIndex, bytes);
       final updatePhotos = List<XFile?>.from(currentState.capturedPhotos);
 
       if (currentState.currentSlotIndex < updatePhotos.length) {

@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'printer_config.dart';
 
 class PrinterConfigRepository {
-  PrinterConfigRepository({SharedPreferences? prefs}) : _prefs = prefs;
+  PrinterConfigRepository([this._prefs]);
 
   SharedPreferences? _prefs;
 

@@ -10,11 +10,7 @@ import 'printer_config.dart';
 import 'printer_service.dart';
 
 class WindowsPrintingService implements PrinterService {
-  WindowsPrintingService({
-    required PrinterConfig config,
-    Printer? activePrinter,
-  }) : _config = config,
-       _activePrinter = activePrinter;
+  WindowsPrintingService({required this._config, this._activePrinter});
 
   PrinterConfig _config;
   Printer? _activePrinter;
