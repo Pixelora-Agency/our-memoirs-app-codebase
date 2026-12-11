@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/config/app_config.dart';
 import 'package:our_memoirs_codebase/core/network/socket_client.dart';
 
-import 'recovery_service.dart';
+import '../data/recovery_service.dart';
 import 'recovery_state.dart';
 
 class RecoveryCubit extends Cubit<RecoveryState> {

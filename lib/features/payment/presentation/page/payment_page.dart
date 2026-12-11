@@ -297,7 +297,7 @@ class PaymentPage extends StatelessWidget {
                           barrierDismissible: true,
                           barrierLabel: 'Skip',
                           barrierColor: Colors.black54,
-                          pageBuilder: (dialogContext, _, __) {
+                          pageBuilder: (dialogContext, _, _) {
                             return VirtualKeyboardScaffold(
                               backgroundColor: Colors.transparent,
                               body: GestureDetector(

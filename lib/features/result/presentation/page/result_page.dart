@@ -14,9 +14,11 @@ import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_card.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_dialog.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
+import 'package:our_memoirs_codebase/core/widgets/ui/app_switch.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_switchtab.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_textfield.dart';
 import 'package:our_memoirs_codebase/core/widgets/virtual_keyboard_scaffold.dart';
+import 'package:our_memoirs_codebase/features/result/data/public_photo_service.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../bloc/result_cubit.dart';
@@ -30,6 +32,7 @@ typedef _ResultViewData = ({
   String? shareUrl,
   int timerCountdown,
   bool isLandscape,
+  bool isPublic,
 });
 
 class ResultPage extends StatefulWidget {
@@ -41,6 +44,7 @@ class ResultPage extends StatefulWidget {
 
 class _ResultPageState extends State<ResultPage> {
   late final TextEditingController _emailController;
+  final PhotoPublicService photoPublicService = PhotoPublicService();
   _ResultViewData? _lastData;
   bool _isLoadingDialogOpen = false;
   bool _isFinishingSession = false;
@@ -61,9 +65,22 @@ class _ResultPageState extends State<ResultPage> {
     if (_isFinishingSession) return;
     _isFinishingSession = true;
 
+    final objectId = context.read<SessionCubit>().state.objectId;
+    final isPublic = context.read<ResultCubit>().isPublic;
+    final sessionCubit = context.read<SessionCubit>();
+
     _closeLoadingDialogIfOpen(context);
 
-    final sessionCubit = context.read<SessionCubit>();
+    if (objectId != null) {
+      try {
+        await photoPublicService
+            .photoPublic(objectId, isPublic)
+            .timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('Set public error: $e');
+      }
+    }
+
     final hasMore = await sessionCubit.finishRound();
 
     if (!context.mounted) return;
@@ -158,6 +175,7 @@ class _ResultPageState extends State<ResultPage> {
               shareUrl: value.shareUrl,
               timerCountdown: value.timerCountdown,
               isLandscape: value.isLandscape,
+              isPublic: value.isPublic,
             ),
             orElse: () => null,
           );
@@ -179,6 +197,7 @@ class _ResultPageState extends State<ResultPage> {
           final toggleQrcode = data.isQrMode;
           final timer = data.timerCountdown;
           final isLandscape = data.isLandscape;
+          final isPublic = data.isPublic;
 
           return Stack(
             children: [
@@ -277,6 +296,7 @@ class _ResultPageState extends State<ResultPage> {
                                 "Final",
                                 style: AppTypography.titlePage.copyWith(
                                   color: theme.colorScheme.primary,
+                                  fontSize: AppTypography.size3xl,
                                 ),
                               ),
                               Transform.translate(
@@ -285,6 +305,7 @@ class _ResultPageState extends State<ResultPage> {
                                   "Magic",
                                   style: AppTypography.titleScriptPage.copyWith(
                                     color: theme.colorScheme.primary,
+                                    fontSize: AppTypography.size3xl,
                                   ),
                                 ),
                               ),
@@ -296,21 +317,6 @@ class _ResultPageState extends State<ResultPage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                // AppDropdown(
-                                //   item: const [
-                                //     Item(
-                                //       label: 'Download Image',
-                                //       value: 'download',
-                                //     ),
-                                //     Item(label: 'Send Image', value: 'send'),
-                                //   ],
-                                //   initialValue: selectedAction,
-                                //   onSelected: (String? selectedValue) {
-                                //     if (selectedValue != null) {
-                                //       cubit.changeAction(selectedValue);
-                                //     }
-                                //   },
-                                // ),
                                 const SizedBox(height: 8),
                                 AppSwitchTab(
                                   labels: const ['QR Code', 'Send to Email'],
@@ -425,7 +431,22 @@ class _ResultPageState extends State<ResultPage> {
                                     ),
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: 300,
+                            child: AppSwitch(
+                              value: isPublic,
+                              onChanged: cubit.setPublic,
+                              activeText: 'Granted',
+                              inactiveText: 'Decline',
+                              width: 120,
+                              label: 'Publication Consent?',
+                              description: 'Are you agree that your photo will used in our publication?',
+                              labelColor: AppColors.primary700,
+                              descriptionColor: AppColors.primary500,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

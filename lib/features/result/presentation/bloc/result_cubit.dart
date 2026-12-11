@@ -16,6 +16,8 @@ class ResultCubit extends Cubit<ResultState> {
   final PhotoMailService mailService = PhotoMailService();
   final GetImageService imageService = GetImageService();
 
+  bool get isPublic => _isPublic;
+
   String _imagePaths = '';
   String _selectedAction = 'download';
   bool _isQrMode = true;
@@ -23,6 +25,7 @@ class ResultCubit extends Cubit<ResultState> {
   String? _shareUrl;
   int _timerCountdown = 120;
   bool _isLandscape = false;
+  bool _isPublic = true;
 
   ResultCubit() : super(const ResultState(imagePaths: ''));
 
@@ -36,6 +39,7 @@ class ResultCubit extends Cubit<ResultState> {
         shareUrl: _shareUrl,
         timerCountdown: _timerCountdown,
         isLandscape: _isLandscape,
+        isPublic: _isPublic,
       ),
     );
   }
@@ -139,6 +143,13 @@ class ResultCubit extends Cubit<ResultState> {
 
   void changeAction(String action) {
     _selectedAction = action;
+    _emitResult();
+  }
+
+  void setPublic(bool value) {
+    if (_isPublic == value) return;
+    debugPrint("CHECK $value");
+    _isPublic = value;
     _emitResult();
   }
 
