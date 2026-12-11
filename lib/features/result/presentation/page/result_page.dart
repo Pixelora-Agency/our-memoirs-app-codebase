@@ -71,7 +71,7 @@ class _ResultPageState extends State<ResultPage> {
 
     _closeLoadingDialogIfOpen(context);
 
-    if (objectId != null) {
+    if (objectId != null && isPublic != false) {
       try {
         await photoPublicService
             .photoPublic(objectId, isPublic)
