@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:camera/camera.dart';
@@ -9,6 +8,7 @@ import 'package:our_memoirs_codebase/core/constants/app_typo.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
 import 'package:our_memoirs_codebase/core/utils/format_time.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_button.dart';
+import 'package:our_memoirs_codebase/core/widgets/ui/stable_camera_preview.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/presentation/widgets/frame_preview.dart';
 
@@ -42,35 +42,6 @@ class CameraSessionView extends StatelessWidget {
     this.onCapturePressed,
   });
 
-  Widget buildWinUsbPreview(
-    BuildContext context, {
-    required String fallbackText,
-  }) {
-    final Stream<Uint8List> stream =
-        context.read<CameraManager>().service?.liveViewStream ??
-        const Stream.empty();
-
-    return StreamBuilder<Uint8List>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final Uint8List? bytes = snapshot.data;
-        if (bytes == null || bytes.isEmpty) {
-          return Container(
-            color: Colors.black.withValues(alpha: 0.6),
-            alignment: Alignment.center,
-            child: Text(fallbackText, style: AppTypography.titleMedium),
-          );
-        }
-        return Image.memory(
-          bytes,
-          gaplessPlayback: true,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,26 +69,7 @@ class CameraSessionView extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (isWinUsb)
-            Positioned.fill(
-              child: buildWinUsbPreview(
-                context,
-                fallbackText: 'Waiting WinUSB Live View...',
-              ),
-            )
-          else if (hasWebcam)
-            Positioned.fill(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: aspectRatio,
-                  height: 1.0,
-                  child: CameraPreview(ctrl),
-                ),
-              ),
-            )
-          else
-            Container(color: Colors.black),
+          Container(color: Colors.black),
 
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
@@ -145,9 +97,16 @@ class CameraSessionView extends StatelessWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
                               child: isWinUsb
-                                  ? buildWinUsbPreview(
-                                      context,
-                                      fallbackText: 'WinUSB Camera Active',
+                                  ? StableCameraPreview(
+                                      frames: context
+                                          .read<CameraManager>()
+                                          .liveViewStream,
+                                      fallback: Center(
+                                        child: Text(
+                                          'WinUSB Camera Active',
+                                          style: AppTypography.titleMedium,
+                                        ),
+                                      ),
                                     )
                                   : hasWebcam
                                   ? FittedBox(

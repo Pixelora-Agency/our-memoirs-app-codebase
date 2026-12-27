@@ -1,10 +1,10 @@
-import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_config.dart';
 import 'package:our_memoirs_codebase/core/hardware/camera/camera_manager.dart';
+import 'package:our_memoirs_codebase/core/widgets/ui/stable_camera_preview.dart';
 
 class CameraPreviewBox extends StatelessWidget {
   const CameraPreviewBox({super.key, required this.isReady});
@@ -37,18 +37,10 @@ class CameraPreviewBox extends StatelessWidget {
         return CameraPreview(ctrl);
 
       case CameraSourceType.winUsb:
-        return StreamBuilder<Uint8List>(
-          stream: manager.liveViewStream,
-          builder: (context, snap) {
-            if (!snap.hasData) return _placeholder('Waiting for live view...');
-            return Image.memory(
-              snap.data!,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) =>
-                  _placeholder('Waiting for live view...'),
-            );
-          },
+        return StableCameraPreview(
+          frames: manager.liveViewStream,
+          fallback: _placeholder('Waiting for live view...'),
+          fit: BoxFit.cover,
         );
     }
   }

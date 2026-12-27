@@ -15,6 +15,7 @@ import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
 import 'package:our_memoirs_codebase/core/widgets/virtual_keyboard_scaffold.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/utils/app_logger.dart';
 import '../bloc/payment_cubit.dart';
 import '../bloc/payment_state.dart';
 import '../view/skip_modal.dart';
@@ -22,12 +23,17 @@ import '../view/skip_modal.dart';
 class PaymentPage extends StatelessWidget {
   const PaymentPage({super.key});
 
-  void _showSuccessRedirectDialog(
+  void log(String msg) {
+    debugPrint('[CameraManager] $msg');
+    AppLogger.log('[CameraManager] $msg');
+  }
+
+  Future<void> _showSuccessRedirectDialog(
     BuildContext context, {
     required String idOrder,
     required int quantity,
-  }) {
-    context.read<SessionCubit>().paid(
+  }) async {
+    await context.read<SessionCubit>().paid(
       objectId: idOrder,
       sessionCount: quantity,
     );
@@ -71,6 +77,7 @@ class PaymentPage extends StatelessWidget {
     final String qrCodeData = extra?['qrCodeData'] ?? '';
     final String idOrder = extra?['idOrder'] ?? '';
     final int quantity = extra?['quantity'] ?? 0;
+    log('[PAYMENT PAGE] idOrder: $idOrder');
 
     final theme = Theme.of(context);
     return VirtualKeyboardScaffold(

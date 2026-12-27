@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:our_memoirs_codebase/core/config/app_config.dart';
 import 'package:our_memoirs_codebase/core/network/socket_client.dart';
+import 'package:our_memoirs_codebase/core/utils/app_logger.dart';
 import 'package:our_memoirs_codebase/features/camera_session/presentation/bloc/camera_session_cubit.dart';
 import 'package:our_memoirs_codebase/features/recovery/data/recovery_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +33,11 @@ class SessionCubit extends Cubit<SessionState> {
     pendingImages
       ..clear()
       ..addAll(images);
+  }
+
+  void log(String msg) {
+    debugPrint('[SessionCubit] $msg');
+    AppLogger.log('[SessionCubit] $msg');
   }
 
   void clearPendingImages() => pendingImages.clear();
@@ -70,8 +76,12 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
-  void adminBypass({int sessionCount = 1}) async {
+  Future<void> adminBypass({int sessionCount = 1}) async {
+    log('[ADMIN BYPASS] called');
+
     await clearUploadUrl();
+
+    if (isClosed) return;
 
     emit(
       SessionState(
@@ -83,8 +93,24 @@ class SessionCubit extends Cubit<SessionState> {
     );
   }
 
-  void paid({required String objectId, required int sessionCount}) async {
+  Future<void> paid({
+    required String objectId,
+    required int sessionCount,
+  }) async {
+    log('[PAID] cubit: ${identityHashCode(this)}');
+    log('[PAID] incoming objectId: $objectId');
+
+    if (objectId.isEmpty) {
+      throw ArgumentError('objectId cannot be empty');
+    }
+
     await clearUploadUrl();
+
+    if (isClosed) {
+      log('[PAID] Cubit already closed');
+      return;
+    }
+
     emit(
       SessionState(
         phase: SessionPhase.selectingFrame,
@@ -92,6 +118,8 @@ class SessionCubit extends Cubit<SessionState> {
         sessionCount: sessionCount,
       ),
     );
+
+    log('[PAID] emitted objectId: ${state.objectId}');
   }
 
   void pickFrame(String frameId) {
@@ -174,10 +202,17 @@ class SessionCubit extends Cubit<SessionState> {
   }
 
   Future<void> clear() async {
+    log('[CLEAR] called. Previous objectId: ${state.objectId}');
+
     final paths = [...state.photoPaths];
+
     emit(const SessionState());
+
+    log('[CLEAR] state reset. Current objectId: ${state.objectId}');
+
     await deleteFiles(paths);
     await clearUploadUrl();
+
     clearUploadUrls();
     _hasCheckedInitialRecovery = false;
   }

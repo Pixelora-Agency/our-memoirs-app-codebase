@@ -18,6 +18,7 @@ class ReviewOrderState with _$ReviewOrderState {
     required String qrCodeData,
     required String idOrder,
     DateTime? validUntil,
+    @Default(false) bool isFree,
   }) = _Success;
   const factory ReviewOrderState.error(String message) = _Error;
 }

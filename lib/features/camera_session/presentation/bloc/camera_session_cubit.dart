@@ -176,18 +176,25 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
         cameraSessionTimer = Timer.periodic(const Duration(seconds: 1), (
           timer,
         ) async {
+          if (isClosed) {
+            timer.cancel();
+            return;
+          }
+
           if (countdown > 1) {
             countdown--;
-
-            emit(currentState.copyWith(slotCountdown: countdown));
+            state.maybeMap(
+              ready: (latestReady) {
+                emit(latestReady.copyWith(slotCountdown: countdown));
+              },
+              orElse: () {},
+            );
           } else {
             timer.cancel();
-
             await takePictureForCurrentSlot();
           }
         });
       },
-
       orElse: () {},
     );
   }
@@ -277,18 +284,18 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
 
         orElse: () {},
       );
-    } catch (e) {
-      debugPrint("❌ Error capturing image: $e");
-
-      if (isClosed) return;
+    } catch (e, stackTrace) {
+      debugPrint('[CameraSession] Capture failed: $e');
+      debugPrintStack(stackTrace: stackTrace);
 
       state.maybeMap(
         ready: (s) {
-          emit(s.copyWith(isTakingPicture: false));
-
-          startSlotCountdown();
+          emit(
+            s.copyWith(
+              isTakingPicture: false,
+            ),
+          );
         },
-
         orElse: () {},
       );
     }

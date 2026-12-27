@@ -66,6 +66,7 @@ class _DeviceSettingView extends StatelessWidget {
             tabs: [
               Tab(text: 'Camera'),
               Tab(text: 'Printer'),
+              Tab(text: 'Other'),
             ],
           ),
           const SizedBox(

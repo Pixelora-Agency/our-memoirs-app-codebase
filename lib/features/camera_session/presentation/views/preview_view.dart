@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -20,6 +21,7 @@ import 'package:our_memoirs_codebase/features/camera_session/data/upload_photo_s
 import 'package:our_memoirs_codebase/features/frame_selection/models/frame_models.dart';
 import 'package:our_memoirs_codebase/features/frame_selection/presentation/widgets/frame_preview.dart';
 import 'package:screenshot/screenshot.dart';
+import 'package:path_provider/path_provider.dart';
 
 class PreviewView extends StatefulWidget {
   final FrameModel frame;
@@ -114,11 +116,12 @@ class _PreviewViewState extends State<PreviewView> {
 
   Future<void> captureAndPrint() async {
     if (isPrinting) return;
-    printTimer?.cancel();
-    final printerManager = context.read<PrinterManager>();
 
-    final uploadService = UploadPhotoRepo();
+    printTimer?.cancel();
+
+    final printerManager = context.read<PrinterManager>();
     final session = context.read<SessionCubit>();
+    final uploadService = UploadPhotoRepo();
 
     setState(() {
       isPrinting = true;
@@ -134,8 +137,8 @@ class _PreviewViewState extends State<PreviewView> {
           size: 24,
           color: AppColors.primary700,
         ),
-        title: "Printing",
-        subTitle: "This process may take few minutes",
+        title: 'Printing',
+        subTitle: 'This process may take few minutes',
       ),
       icon: Image.asset(
         'assets/images/placeholder/loading.gif',
@@ -146,109 +149,180 @@ class _PreviewViewState extends State<PreviewView> {
       type: DialogType.loading,
     );
 
+    var loadingDialogOpen = true;
     String? errorMessage;
 
     try {
+      // 1. Ambil hasil screenshot.
       final Uint8List? imageBytes = await screenshotController.capture(
         pixelRatio: 3.0,
       );
 
-      if (imageBytes != null && mounted) {
-        if (!session.state.isAdmin &&
-            session.state.objectId != null &&
-            !photoUploaded) {
-          photoUploaded = true;
+      if (!mounted) return;
 
-          final photos = <Uint8List>[imageBytes, ...session.pendingImages];
-
-          try {
-            await uploadService.uploadSession(
-              session: session,
-              objectId: session.state.objectId!,
-              photos: photos,
-            );
-          } catch (e) {
-            photoUploaded = false;
-            debugPrint('upload failed: $e');
-          }
-        }
-
-        imagePaths = await printerManager.printPhotoboxImage(
-          imageBytes,
-          isLandscape,
-        );
-        if (!mounted) return;
-        if (imagePaths != null && imagePaths!.isNotEmpty) {
-          context.read<SessionCubit>().resultReady(imagePaths!);
-        }
-        setState(() {
-          isSuccess = true;
-        });
-      } else {
-        throw Exception("Something went wrong");
+      if (imageBytes == null || imageBytes.isEmpty) {
+        throw Exception('Failed to capture preview image.');
       }
+
+      // 2. Simpan foto terlebih dahulu agar ResultPage selalu punya path.
+      final tempDir = await getTemporaryDirectory();
+      final filePath = [
+        tempDir.path,
+        'our_memoirs_${DateTime.now().microsecondsSinceEpoch}.png',
+      ].join(Platform.pathSeparator);
+
+      await File(filePath).writeAsBytes(imageBytes, flush: true);
+      imagePaths = filePath;
+
+      if (!mounted) return;
+
+      // 3. Upload berjalan independen, tidak menahan proses cetak.
+      if (!session.state.isAdmin &&
+          session.state.objectId != null &&
+          !photoUploaded) {
+        photoUploaded = true;
+
+        final photos = <Uint8List>[
+          imageBytes,
+          ...session.pendingImages,
+        ];
+
+        unawaited(
+          uploadService
+              .uploadSession(
+                session: session,
+                objectId: session.state.objectId!,
+                photos: photos,
+              )
+              .catchError((Object error) {
+                photoUploaded = false;
+                debugPrint('[PreviewView] Upload failed: $error');
+              }),
+        );
+      }
+
+      // 4. Kirim pekerjaan cetak tepat satu kali.
+      final printFuture = printerManager.printPhotoboxImage(
+        imageBytes,
+        widget.frame.orientation == FrameOrientation.landscape,
+      );
+
+      // Tangani error dari pekerjaan cetak meskipun UI sudah timeout.
+      unawaited(
+        printFuture.then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stackTrace) {
+            debugPrint('[PreviewView] Background print error: $error');
+          },
+        ),
+      );
+
+      // 5. Tunggu maksimal 10 detik.
+      await printFuture.timeout(
+        const Duration(seconds: 10),
+      );
+
+      if (!mounted) return;
+
+      // Print selesai menurut respons plugin.
+      isSuccess = true;
+    } on TimeoutException {
+      debugPrint(
+        '[PreviewView] Print response timeout after 10 seconds.',
+      );
+
+      if (!mounted || imagePaths == null) return;
+
+      // Tutup dialog loading.
+      Navigator.of(context).pop();
+      loadingDialogOpen = false;
+
+      // Jangan menunggu proses cetak lagi.
+      // Langsung pindah ke ResultPage.
+      session.resultReady(imagePaths!);
+
+      context.go(
+        AppRoutes.result,
+        extra: {
+          'path': imagePaths,
+          'isLandscape':
+              widget.frame.orientation == FrameOrientation.landscape,
+        },
+      );
+
+      return;
     } catch (e) {
-      debugPrint(" Error printing :$e");
-      isSuccess = false;
+      debugPrint('[PreviewView] Error printing: $e');
       errorMessage = e.toString();
+      isSuccess = false;
     } finally {
       if (mounted) {
-        Navigator.of(context).pop();
+        if (loadingDialogOpen) {
+          Navigator.of(context).pop();
+        }
+
         setState(() {
           isPrinting = false;
         });
-
-        if (isSuccess) {
-          countDown(imagePaths);
-          AppDialog.show(
-            context,
-            barrierDismissible: false,
-            subHeader: DialogSubHeader(
-              icon: AppIcon(
-                AppIcons.printerIcon,
-                size: 24,
-                color: AppColors.primary700,
-              ),
-              title: "Success",
-              subTitle:
-                  "You can save your photo online or share it to friends!",
-            ),
-            icon: Image.asset(
-              'assets/images/placeholder/loading.gif',
-              width: 200,
-              height: 200,
-              fit: BoxFit.cover,
-            ),
-            footer: StatefulBuilder(
-              builder: (context, setDialogState) {
-                dialogStateSetter = setDialogState;
-                return Text(
-                  "Redirecting in ${formatTime(seconds)}",
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.primary700,
-                  ),
-                );
-              },
-            ),
-            type: DialogType.success,
-          );
-        } else {
-          AppDialog.show(
-            context,
-            barrierDismissible: true,
-            subHeader: DialogSubHeader(
-              icon: AppIcon(
-                AppIcons.printerIcon,
-                size: 24,
-                color: AppColors.primary700,
-              ),
-              title: "Printing Failed",
-              subTitle: errorMessage ?? "Something went wrong.",
-            ),
-            type: DialogType.error,
-          );
-        }
       }
+    }
+
+    if (!mounted) return;
+
+    if (isSuccess && imagePaths != null) {
+      // Simpan path hasil foto ke session.
+      session.resultReady(imagePaths!);
+
+      countDown(imagePaths);
+
+      AppDialog.show(
+        context,
+        barrierDismissible: false,
+        subHeader: DialogSubHeader(
+          icon: AppIcon(
+            AppIcons.printerIcon,
+            size: 24,
+            color: AppColors.primary700,
+          ),
+          title: 'Success',
+          subTitle:
+              'You can save your photo online or share it to friends!',
+        ),
+        icon: Image.asset(
+          'assets/images/placeholder/loading.gif',
+          width: 200,
+          height: 200,
+          fit: BoxFit.cover,
+        ),
+        footer: StatefulBuilder(
+          builder: (context, setDialogState) {
+            dialogStateSetter = setDialogState;
+
+            return Text(
+              'Redirecting in ${formatTime(seconds)}',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.primary700,
+              ),
+            );
+          },
+        ),
+        type: DialogType.success,
+      );
+    } else {
+      AppDialog.show(
+        context,
+        barrierDismissible: true,
+        subHeader: DialogSubHeader(
+          icon: AppIcon(
+            AppIcons.printerIcon,
+            size: 24,
+            color: AppColors.primary700,
+          ),
+          title: 'Printing Failed',
+          subTitle: errorMessage ?? 'Something went wrong.',
+        ),
+        type: DialogType.error,
+      );
     }
   }
 

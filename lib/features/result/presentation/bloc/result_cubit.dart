@@ -104,7 +104,13 @@ class ResultCubit extends Cubit<ResultState> {
     return AppConfig.webUrl;
   }
 
-  Future<void> sendMail(String rawEmail) async {
+  Future<void> sendMail(String rawEmail, String objectId) async {
+    if (objectId.trim().isEmpty) {
+      emit(
+        const ResultState.error(message: 'Transaction ID is missing.'),
+      );
+      return;
+    }
     final email = rawEmail.trim();
     if (email.isEmpty || !email.contains('@')) {
       emit(
@@ -115,7 +121,7 @@ class ResultCubit extends Cubit<ResultState> {
     emit(const ResultState.loading());
 
     try {
-      final ok = await mailService.sendMail(email);
+      final ok = await mailService.sendMail(email, objectId);
 
       if (!ok) {
         emit(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' show pi;
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,7 +11,10 @@ import 'printer_config.dart';
 import 'printer_service.dart';
 
 class WindowsPrintingService implements PrinterService {
-  WindowsPrintingService({required this._config, this._activePrinter});
+  WindowsPrintingService({
+    required PrinterConfig config,
+    this._activePrinter,
+  }) : _config = config;
 
   PrinterConfig _config;
   Printer? _activePrinter;
@@ -24,9 +28,7 @@ class WindowsPrintingService implements PrinterService {
 
   @override
   Future<void> connect({PrinterConfig? overrideConfig}) async {
-    if (overrideConfig != null) {
-      _config = overrideConfig;
-    }
+    if (overrideConfig != null) _config = overrideConfig;
 
     final targetName = _config.preferredPrinterName?.trim() ?? '';
     if (targetName.isEmpty) {
@@ -34,29 +36,52 @@ class WindowsPrintingService implements PrinterService {
       throw Exception('Preferred printer name is not set.');
     }
 
-    _activePrinter = Printer(url: targetName, name: targetName);
+    final printers = await Printing.listPrinters();
+
+    Printer? selectedPrinter;
+
+    for (final printer in printers) {
+      if (printer.name.trim().toLowerCase() ==
+          targetName.toLowerCase()) {
+        selectedPrinter = printer;
+        break;
+      }
+    }
+
+    if (selectedPrinter == null) {
+      _isConnected = false;
+      throw Exception('Printer "$targetName" tidak ditemukan.');
+    }
+
+    _activePrinter = selectedPrinter;
     _isConnected = true;
   }
 
   @override
-  Future<void> printBytes(Uint8List data) async {
+  Future<void> printBytes(
+    Uint8List data, {
+    PdfPageFormat? format,
+  }) async {
     if (!isConnected || _activePrinter == null) {
-      throw Exception('Active printer is not connected.');
+      throw StateError('Active printer is not connected.');
     }
 
-    final totalCopies = _config.copies < 1 ? 1 : _config.copies;
+    final totalCopies = _config.copies.clamp(1, 10);
 
-    try {
-      for (var i = 0; i < totalCopies; i++) {
-        await Printing.directPrintPdf(
-          printer: _activePrinter!,
-          onLayout: (PdfPageFormat format) async => data,
-          name: 'Ourmemoirs_photobox_print_${i + 1}',
+    for (var i = 0; i < totalCopies; i++) {
+      final success = await Printing.directPrintPdf(
+        printer: _activePrinter!,
+        format: format ?? _pageFormatFor4R(),
+        usePrinterSettings: true,
+        onLayout: (_) async => data,
+        name: 'Ourmemoirs_photobox_print_${i + 1}',
+      );
+
+      if (!success) {
+        throw StateError(
+          'Printer did not confirm print job ${i + 1}.',
         );
       }
-    } catch (e) {
-      debugPrint('Failed to print bytes: $e');
-      rethrow;
     }
   }
 
@@ -66,14 +91,17 @@ class WindowsPrintingService implements PrinterService {
     bool isLandscape,
   ) async {
     try {
-      final Directory tempDir = await getTemporaryDirectory();
-      final String filePath =
+      final tempDir = await getTemporaryDirectory();
+      final filePath =
           '${tempDir.path}\\photobox_${DateTime.now().millisecondsSinceEpoch}.png';
 
-      final File imageFile = File(filePath);
-      await imageFile.writeAsBytes(imageBytes);
+      await File(filePath).writeAsBytes(imageBytes);
 
-      final pdfBytes = await _build4RPdfBytes(imageBytes, isLandscape);
+      final pdfBytes = await _build4RPdfBytes(
+        imageBytes,
+        isLandscape,
+      );
+
       await printBytes(pdfBytes);
 
       return filePath;
@@ -83,36 +111,56 @@ class WindowsPrintingService implements PrinterService {
     }
   }
 
+  
+  // 4R portrait: 101.6 x 152 mm.
+  PdfPageFormat _pageFormatFor4R() {
+    return const PdfPageFormat(
+      10.16 * PdfPageFormat.cm,
+      15.2 * PdfPageFormat.cm,
+      marginAll: 0,
+    );
+  }
+
   Future<Uint8List> _build4RPdfBytes(
     Uint8List imageBytes,
     bool isLandscape,
   ) async {
+    const scale = 0.984;
+
     final pdf = pw.Document();
     final image = pw.MemoryImage(imageBytes);
+    final pageFormat = _pageFormatFor4R();
 
-    final pageFormat = isLandscape
-        ? const PdfPageFormat(
-            15.24 * PdfPageFormat.cm,
-            10.16 * PdfPageFormat.cm,
-            marginAll: 0,
-          )
-        : const PdfPageFormat(
-            10.16 * PdfPageFormat.cm,
-            15.24 * PdfPageFormat.cm,
-            marginAll: 0,
-          );
+    final imageWidth = pageFormat.width * scale;
+    final imageHeight = pageFormat.height * scale;
 
     pdf.addPage(
       pw.Page(
         pageFormat: pageFormat,
-        build: (pw.Context context) {
-          return pw.Center(child: pw.Image(image, fit: pw.BoxFit.fill));
+        margin: pw.EdgeInsets.zero,
+        build: (_) {
+          final content = pw.Image(
+            image,
+            width: isLandscape ? imageHeight : imageWidth,
+            height: isLandscape ? imageWidth : imageHeight,
+            fit: pw.BoxFit.fill,
+          );
+
+          return pw.Center(
+            child: isLandscape
+                ? pw.Transform.rotate(
+                    angle: pi / 2,
+                    child: content,
+                  )
+                : content,
+          );
         },
       ),
     );
 
     return pdf.save();
   }
+
 
   @override
   Future<void> disconnect() async {

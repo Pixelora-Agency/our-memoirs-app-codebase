@@ -19,6 +19,7 @@ import 'package:our_memoirs_codebase/core/widgets/ui/app_textfield.dart';
 import 'package:our_memoirs_codebase/core/widgets/virtual_keyboard_scaffold.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/utils/app_logger.dart';
 import '../bloc/result_cubit.dart';
 import '../bloc/result_state.dart';
 
@@ -44,6 +45,11 @@ class _ResultPageState extends State<ResultPage> {
   _ResultViewData? _lastData;
   bool _isLoadingDialogOpen = false;
   bool _isFinishingSession = false;
+
+  void log(String msg) {
+    debugPrint('[ResultPage] $msg');
+    AppLogger.log('[ResultPage] $msg');
+  }
 
   @override
   void initState() {
@@ -88,7 +94,9 @@ class _ResultPageState extends State<ResultPage> {
 
   @override
   Widget build(BuildContext context) {
-    final objectId = context.read<SessionCubit>().state.objectId;
+    final objectId = context.select(
+      (SessionCubit cubit) => cubit.state.objectId,
+    );
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final cubit = context.read<ResultCubit>();
@@ -173,9 +181,25 @@ class _ResultPageState extends State<ResultPage> {
 
           final imagePath = data.imagePaths;
           final selectedAction = data.selectedAction;
-          final qrCodeUrl = selectedAction == 'download'
-              ? '${data.downloadUrl}/$objectId'
-              : '${data.shareUrl}/$objectId';
+          final baseUrl = selectedAction == 'download'
+            ? data.downloadUrl
+            : data.shareUrl;
+
+          final qrCodeUrl = (objectId != null &&
+              objectId.isNotEmpty &&
+              baseUrl != null &&
+              baseUrl.isNotEmpty)
+            ? '$baseUrl/$objectId'
+            : '';
+
+          log('[QR] selectedAction: $selectedAction');
+          log('[QR] objectId: $objectId');
+          log('[QR] baseUrl: $baseUrl');
+          log('[QR] qrCodeUrl: $qrCodeUrl');
+          log('[QR] selectedAction: $selectedAction');
+          log('[QR] objectId: $objectId');
+          log('[QR] qrCodeUrl: $qrCodeUrl');
+
           final toggleQrcode = data.isQrMode;
           final timer = data.timerCountdown;
           final isLandscape = data.isLandscape;
@@ -359,13 +383,14 @@ class _ResultPageState extends State<ResultPage> {
                                       padding: const EdgeInsets.only(top: 24),
                                       child: AppCard(
                                         padding: const EdgeInsets.all(24),
-                                        child: QrImageView(
-                                          data: (qrCodeUrl).toString(),
-                                          version: QrVersions.auto,
-                                          size: 250,
-                                          foregroundColor:
-                                              theme.colorScheme.primary,
-                                        ),
+                                        child: qrCodeUrl.isNotEmpty
+                                          ? QrImageView(
+                                              data: qrCodeUrl,
+                                              version: QrVersions.auto,
+                                              size: 250,
+                                              foregroundColor: theme.colorScheme.primary,
+                                            )
+                                          : const Text('QR Code unavailable'),
                                       ),
                                     )
                                   : Padding(
@@ -412,6 +437,7 @@ class _ResultPageState extends State<ResultPage> {
                                             onTap: () {
                                               cubit.sendMail(
                                                 _emailController.text,
+                                                objectId ?? '',
                                               );
                                             },
                                             suffixIcon: Icon(

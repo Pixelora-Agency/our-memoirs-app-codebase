@@ -25,6 +25,7 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   int get totalPrice => subtotal - discount;
 
   void _emitLoaded() {
+    if (isClosed) return;
     emit(
       ReviewOrderState.loaded(
         quantity: quantity,
@@ -35,9 +36,11 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   }
 
   Future<void> fetchOrderData() async {
+    if (isClosed) return;
     emit(const ReviewOrderState.loading());
 
     await Future.delayed(const Duration(seconds: 1));
+    if (isClosed) return;
 
     emit(const ReviewOrderState.initial(quantity: 1, totalPrice: 35000));
   }
@@ -63,55 +66,81 @@ class ReviewOrderCubit extends Cubit<ReviewOrderState> {
   }
 
   Future<void> submitPayment(String voucher) async {
+    if (isClosed) return;
+    final alreadyLoading = state.maybeWhen(
+      loading: () => true,
+      orElse: () => false,
+    );
+    if (alreadyLoading) return;
+
     emit(const ReviewOrderState.loading());
 
     try {
       final currentSocketId = await socketClient.ensureConnected();
+      if (isClosed) return;
+
       if (currentSocketId.isEmpty) {
         emit(const ReviewOrderState.error('Socket Not Connected'));
         _emitLoaded();
         return;
       }
+
       final res = await service.submitInvoice(
         photoCount: quantity,
         voucher: voucher,
         socketId: currentSocketId,
         merchantCode: AppConfig.merchantCode,
       );
+      if (isClosed) return;
 
       final data = Map<String, dynamic>.from(res as Map);
-      final result = data['result'] is Map
-          ? Map<String, dynamic>.from(data['result'] as Map)
-          : <String, dynamic>{};
+
+      final rawResult = data['result'];
+      final isFree = rawResult == null;
+
+      final idOrder = (data['objectId'] ?? '').toString();
+
+      if (idOrder.isEmpty) {
+        throw Exception('objectId tidak ditemukan dari backend');
+      }
+
+      if (!isFree && rawResult is! Map) {
+        throw Exception('Format respons QRIS tidak valid');
+      }
+
+      final result = isFree
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(rawResult as Map);
+
       final info = result['additionalInfo'] is Map
           ? Map<String, dynamic>.from(result['additionalInfo'] as Map)
           : <String, dynamic>{};
 
       final qrCodeData = (result['qrContent'] ?? '').toString();
-      final idOrder = (data['objectId'] ?? '').toString();
+
+      if (!isFree && qrCodeData.isEmpty) {
+        throw Exception('QR Code tidak ditemukan dari backend');
+      }
+
       final validUntil = DateTime.tryParse(
         (info['validityPeriod'] ?? '').toString(),
       );
+
+      if (isClosed) return;
 
       emit(
         ReviewOrderState.success(
           qrCodeData: qrCodeData,
           idOrder: idOrder,
           validUntil: validUntil,
+          isFree: isFree,
         ),
       );
     } catch (e) {
+      if (isClosed) return;
       emit(ReviewOrderState.error(e.toString()));
       _emitLoaded();
     }
-
-    // await Future.delayed(const Duration(seconds: 3));
-
-    // final qrPayload = discountPercent > 0
-    //     ? "https://api.qris.id/demo/qr-payload-promo-success"
-    //     : "https://api.qris.id/demo/qr-payload-normal-12345";
-
-    // emit(ReviewOrderState.success(qrCodeData: qrPayload, idOrder: "OM-P0001"));
   }
 
   void resetState() {

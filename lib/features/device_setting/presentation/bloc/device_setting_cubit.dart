@@ -25,12 +25,18 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   StreamSubscription<CameraStatus>? _cameraSub;
   StreamSubscription<PrinterStatus>? _printerSub;
 
+  void _emitIfOpen(DeviceSettingState next) {
+    if (!isClosed) emit(next);
+  }
+
   Future<void> initDevices() async {
+    if (isClosed) return;
     await Future.wait([loadCameras(), refreshPrinters()]);
   }
 
   void onStatus(CameraStatus s) {
-    emit(
+    if (isClosed) return;
+    _emitIfOpen(
       state.copyWith(
         isInitializingCamera: s == CameraStatus.connecting,
         isCameraReady: s == CameraStatus.ready,
@@ -40,8 +46,9 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   void onPrinterStatus(PrinterStatus s) {
+    if (isClosed) return;
     final cfg = _printer.config ?? state.printerConfig;
-    emit(
+    _emitIfOpen(
       state.copyWith(
         availablePrinters: _printer.availablePrinters,
         selectedPrinter: cfg.preferredPrinterName ?? state.selectedPrinter,
@@ -56,22 +63,30 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   Future<void> loadCameras() async {
+    if (isClosed) return;
     final cams = await availableCameras();
-    emit(state.copyWith(cameras: cams));
+    if (isClosed) return;
+    _emitIfOpen(state.copyWith(cameras: cams));
   }
 
   Future<void> selectCamera(CameraDescription cam) async {
-    emit(state.copyWith(selectedCamera: cam));
+    if (isClosed) return;
+    _emitIfOpen(state.copyWith(selectedCamera: cam));
     final current = _camera.config ?? const CameraConfig();
     await _camera.applyConfig(current.copyWith(preferredCameraName: cam.name));
   }
 
   Future<void> setCameraMode(CameraConnectionMode mode) async {
-    emit(state.copyWith(cameraMode: mode, gphotoErrorMessage: null));
+    if (isClosed) return;
 
-    if (mode == CameraConnectionMode.winUsb) {
-      await detectGphotoCameras();
-    }
+    _emitIfOpen(
+      state.copyWith(
+        cameraMode: mode,
+        gphotoErrorMessage: null,
+        gphotoCameras: [],
+        selectedGphotoCamera: null,
+      ),
+    );
 
     final type = mode == CameraConnectionMode.webcam
         ? CameraSourceType.webcam
@@ -79,13 +94,23 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
 
     final current = _camera.config ?? const CameraConfig();
     await _camera.applyConfig(current.copyWith(sourceType: type));
+
+    if (isClosed) return;
+    if (mode == CameraConnectionMode.winUsb) {
+      await detectGphotoCameras();
+    }
   }
 
   Future<void> detectGphotoCameras() async {
-    emit(state.copyWith(isDetectingCameras: true, gphotoErrorMessage: null));
+    if (isClosed) return;
+    _emitIfOpen(
+      state.copyWith(isDetectingCameras: true, gphotoErrorMessage: null),
+    );
+
     try {
       final cameras = await _camera.detectCameras();
-      emit(
+      if (isClosed) return;
+      _emitIfOpen(
         state.copyWith(
           gphotoCameras: cameras,
           isDetectingCameras: false,
@@ -95,7 +120,8 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
         ),
       );
     } catch (e) {
-      emit(
+      if (isClosed) return;
+      _emitIfOpen(
         state.copyWith(
           isDetectingCameras: false,
           gphotoErrorMessage: 'Gagal deteksi kamera: $e',
@@ -105,7 +131,8 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   Future<void> selectGphotoCamera(DetectedGphotoCamera device) async {
-    emit(state.copyWith(selectedGphotoCamera: device));
+    if (isClosed) return;
+    _emitIfOpen(state.copyWith(selectedGphotoCamera: device));
     final current = _camera.config ?? const CameraConfig();
     await _camera.applyConfig(
       current.copyWith(
@@ -117,9 +144,14 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   Future<void> refreshPrinters() async {
-    emit(state.copyWith(isConnectingPrinter: true, printerErrorMessage: null));
+    if (isClosed) return;
+    _emitIfOpen(
+      state.copyWith(isConnectingPrinter: true, printerErrorMessage: null),
+    );
+
     try {
       final list = await _printer.scanPrinters();
+      if (isClosed) return;
       final cfg = _printer.config ?? state.printerConfig;
       final currentSelected = state.selectedPrinter ?? cfg.preferredPrinterName;
       final selected =
@@ -127,7 +159,7 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
           ? currentSelected
           : (list.isNotEmpty ? list.first : null);
 
-      emit(
+      _emitIfOpen(
         state.copyWith(
           availablePrinters: list,
           selectedPrinter: selected,
@@ -138,7 +170,8 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
         ),
       );
     } catch (e) {
-      emit(
+      if (isClosed) return;
+      _emitIfOpen(
         state.copyWith(
           isConnectingPrinter: false,
           printerErrorMessage: 'Gagal scan printer: $e',
@@ -148,8 +181,8 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   Future<void> selectPrinter(String printerName) async {
-    if (printerName.isEmpty) return;
-    emit(
+    if (isClosed || printerName.isEmpty) return;
+    _emitIfOpen(
       state.copyWith(
         selectedPrinter: printerName,
         isConnectingPrinter: true,
@@ -164,9 +197,9 @@ class DeviceSettingCubit extends Cubit<DeviceSettingState> {
   }
 
   @override
-  Future<void> close() {
-    _cameraSub?.cancel();
-    _printerSub?.cancel();
-    return super.close();
+  Future<void> close() async {
+    await _cameraSub?.cancel();
+    await _printerSub?.cancel();
+    await super.close();
   }
 }

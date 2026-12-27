@@ -13,6 +13,7 @@ import 'package:our_memoirs_codebase/core/widgets/ui/app_icon.dart';
 import 'package:our_memoirs_codebase/core/widgets/ui/app_textfield.dart';
 import 'package:our_memoirs_codebase/core/widgets/virtual_keyboard_scaffold.dart';
 import 'package:our_memoirs_codebase/features/review_order/presentation/bloc/review_order_state.dart';
+import 'package:our_memoirs_codebase/core/session/session_cubit.dart';
 
 import '../bloc/review_order_cubit.dart';
 
@@ -68,8 +69,23 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
                 type: DialogType.loading,
               );
             },
-            success: (qrCodeData, idOrder, validUntil) {
+            success: (qrCodeData, idOrder, validUntil, isFree) {
               context.pop();
+
+              final quantity = context.read<ReviewOrderCubit>().quantity;
+
+              if (isFree) { 
+                context.read<SessionCubit>().paid(
+                  objectId: idOrder,
+                  sessionCount: quantity,
+                ).then((_) {
+                  if (!context.mounted) return;
+
+                  context.go(AppRoutes.frameSelection);
+                });
+
+                return;
+              }
 
               context.go(
                 AppRoutes.payment,
@@ -77,7 +93,7 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
                   'qrCodeData': qrCodeData,
                   'idOrder': idOrder,
                   'validUntil': validUntil,
-                  'quantity': context.read<ReviewOrderCubit>().quantity,
+                  'quantity': quantity,
                 },
               );
             },
