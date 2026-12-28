@@ -30,14 +30,17 @@ class KeyboardCubit extends Cubit<KeyboardState> {
     if (selection.isValid) {
       final newText =
           selection.textBefore(text) + value + selection.textAfter(text);
-      activeController!.text = newText;
-      activeController!.selection = TextSelection.collapsed(
-        offset: selection.start + value.length,
+      activeController!.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(
+          offset: selection.start + value.length,
+        ),
       );
     } else {
-      activeController!.text = text + value;
-      activeController!.selection = TextSelection.collapsed(
-        offset: activeController!.text.length,
+      final newText = text + value;
+      activeController!.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: newText.length),
       );
     }
   }
@@ -52,14 +55,15 @@ class KeyboardCubit extends Cubit<KeyboardState> {
       final newText =
           text.substring(0, selection.start - 1) +
           text.substring(selection.start);
-      activeController!.text = newText;
-      activeController!.selection = TextSelection.collapsed(
-        offset: selection.start - 1,
+      activeController!.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: selection.start - 1),
       );
     } else if (!selection.isValid && text.isNotEmpty) {
-      activeController!.text = text.substring(0, text.length - 1);
-      activeController!.selection = TextSelection.collapsed(
-        offset: activeController!.text.length,
+      final newText = text.substring(0, text.length - 1);
+      activeController!.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: newText.length),
       );
     }
   }

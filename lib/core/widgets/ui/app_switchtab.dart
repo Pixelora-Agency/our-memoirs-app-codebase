@@ -56,9 +56,7 @@ class _AppSwitchTabState extends State<AppSwitchTab> {
                   widget.onSelectedIndexChanged(0); // 👈 Kirim index 0
                 }
               },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
+              child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: currentIndex == 0
@@ -89,9 +87,7 @@ class _AppSwitchTabState extends State<AppSwitchTab> {
                   widget.onSelectedIndexChanged(1); // 👈 Kirim index 1
                 }
               },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
+              child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: currentIndex == 1

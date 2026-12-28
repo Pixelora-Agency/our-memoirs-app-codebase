@@ -89,81 +89,70 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
             ),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 800),
-              curve: Curves.easeIn,
-              builder: (context, value, child) {
-                return Opacity(opacity: value, child: child);
-              },
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
-                    vertical: 32.0,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text("Our", style: theme.textTheme.displayLarge),
-                          Transform.translate(
-                            offset: const Offset(10, 30),
-                            child: Text(
-                              'Memoirs',
-                              style: AppTypography.displayScript,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Transform.translate(
-                        offset: const Offset(
-                          0,
-                          -20,
-                        ), // Tarik teks subtitle-nya ke atas secara aman
-                        child: Text(
-                          'Build Your Own Memories',
-                          style: TextStyle(
-                            fontSize: AppTypography.size3xl,
-                            fontFamily: AppTypography.primaryFont,
-                            letterSpacing: AppTypography.trackingLarge,
-                            fontWeight: AppTypography.weightMedium,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      Center(
-                        child: SizedBox(
-                          width: 220,
-                          child: AppButton(
-                            label: 'Tap to Start',
-                            variant: AppButtonVariant.outline,
-                            backgroundColor: theme.colorScheme.onPrimary,
-                            textColor: theme.colorScheme.primary,
-                            borderColor: theme.colorScheme.primary,
-                            borderRadius: 100,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 24,
-                            ),
-                            suffixIcon: Icon(
-                              Icons.arrow_outward_rounded,
-                              size: 28,
-                              color: theme.colorScheme.primary,
-                            ),
-                            onTap: () {
-                              context.read<SessionCubit>().clear();
-                              context.go(AppRoutes.instruction);
-                            },
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text("Our", style: theme.textTheme.displayLarge),
+                        Transform.translate(
+                          offset: const Offset(10, 30),
+                          child: Text(
+                            'Memoirs',
+                            style: AppTypography.displayScript,
                           ),
                         ),
+                      ],
+                    ),
+                    Transform.translate(
+                      offset: const Offset(0, -20),
+                      child: Text(
+                        'Build Your Own Memories',
+                        style: TextStyle(
+                          fontSize: AppTypography.size3xl,
+                          fontFamily: AppTypography.primaryFont,
+                          letterSpacing: AppTypography.trackingLarge,
+                          fontWeight: AppTypography.weightMedium,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                    ],
-                  ),
+                    ),
+                    Center(
+                      child: SizedBox(
+                        width: 220,
+                        child: AppButton(
+                          label: 'Tap to Start',
+                          variant: AppButtonVariant.outline,
+                          backgroundColor: theme.colorScheme.onPrimary,
+                          textColor: theme.colorScheme.primary,
+                          borderColor: theme.colorScheme.primary,
+                          borderRadius: 100,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 24,
+                          ),
+                          suffixIcon: Icon(
+                            Icons.arrow_outward_rounded,
+                            size: 28,
+                            color: theme.colorScheme.primary,
+                          ),
+                          onTap: () {
+                            context.read<SessionCubit>().clear();
+                            context.go(AppRoutes.instruction);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

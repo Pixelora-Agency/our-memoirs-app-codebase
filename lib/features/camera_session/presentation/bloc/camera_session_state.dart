@@ -24,6 +24,8 @@ class CameraSessionState with _$CameraSessionState {
     @Default([]) List<XFile?> capturedPhotos,
     @Default(false) bool isTakingPicture,
     @Default(0) int chanceRetake,
+    String? errorMessage,
+    @Default(false) bool isReconnecting,
   }) = _Ready;
   const factory CameraSessionState.print({
     required FrameModel frameConfig,

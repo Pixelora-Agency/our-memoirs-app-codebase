@@ -125,15 +125,11 @@ class _AppDropdownState extends State<AppDropdown> {
                 ),
               ),
               const SizedBox(width: 12),
-              AnimatedRotation(
-                turns: isOpen ? 0.5 : 0.0,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
+              Icon(
                   Icons.keyboard_arrow_down,
                   size: 20,
                   color: AppColors.primary700,
                 ),
-              ),
             ],
           ),
         ),

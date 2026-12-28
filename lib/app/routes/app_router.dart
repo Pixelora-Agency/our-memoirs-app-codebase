@@ -27,23 +27,11 @@ class AppRoutes {
   static const reviewOrder = '/review-order';
 }
 
-CustomTransitionPage<T> fadePage<T>({
+NoTransitionPage<T> fadePage<T>({
   required GoRouterState state,
   required Widget child,
-  Duration duration = const Duration(milliseconds: 500),
 }) {
-  return CustomTransitionPage<T>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: duration,
-    reverseTransitionDuration: duration,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(
-        opacity: CurveTween(curve: Curves.easeInOut).animate(animation),
-        child: child,
-      );
-    },
-  );
+  return NoTransitionPage<T>(key: state.pageKey, child: child);
 }
 
 final GoRouter appRouter = GoRouter(

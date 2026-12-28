@@ -59,12 +59,7 @@ class _ReviewOrderPageState extends State<ReviewOrderPage> {
               AppDialog.show(
                 context,
                 barrierDismissible: false,
-                icon: Image.asset(
-                  'assets/images/placeholder/loading.gif',
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.cover,
-                ),
+                icon: const Icon(Icons.hourglass_top_rounded, size: 72, color: AppColors.primary700),
                 message: "Proccesing your order",
                 type: DialogType.loading,
               );

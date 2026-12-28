@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +23,10 @@ class CameraSessionView extends StatelessWidget {
   final VoidCallback? onPrintPreview;
   final Function(int index)? onSlotTapped;
   final bool isWinUsb;
+  final String? errorMessage;
+  final bool isReconnecting;
+  final VoidCallback? onReconnect;
+  final VoidCallback? onBack;
 
   const CameraSessionView({
     super.key,
@@ -40,8 +42,11 @@ class CameraSessionView extends StatelessWidget {
     this.onPrintPreview,
     this.onSlotTapped,
     this.onCapturePressed,
+    this.errorMessage,
+    this.isReconnecting = false,
+    this.onReconnect,
+    this.onBack,
   });
-
 
   @override
   Widget build(BuildContext context) {
@@ -71,10 +76,7 @@ class CameraSessionView extends StatelessWidget {
         children: [
           Container(color: Colors.black),
 
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-            child: Container(color: Colors.black.withValues(alpha: 0.3)),
-          ),
+          Container(color: Colors.black.withValues(alpha: 0.3)),
 
           SafeArea(
             child: Padding(
@@ -101,10 +103,21 @@ class CameraSessionView extends StatelessWidget {
                                       frames: context
                                           .read<CameraManager>()
                                           .liveViewStream,
-                                      fallback: Center(
-                                        child: Text(
-                                          'WinUSB Camera Active',
-                                          style: AppTypography.titleMedium,
+                                      fallback: const Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            CircularProgressIndicator(
+                                              color: Colors.white,
+                                            ),
+                                            SizedBox(height: 12),
+                                            Text(
+                                              'Waiting for camera preview...',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     )
@@ -132,9 +145,8 @@ class CameraSessionView extends StatelessWidget {
 
                           Positioned.fill(
                             child: IgnorePointer(
-                              child: AnimatedOpacity(
+                              child: Opacity(
                                 opacity: isTakingPicture ? 1.0 : 0.0,
-                                duration: const Duration(milliseconds: 100),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: Colors.white,
@@ -161,111 +173,92 @@ class CameraSessionView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
 
                           children: [
-                            AnimatedSize(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeInOut,
-                              alignment: Alignment.center,
-                              child: Center(
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    AnimatedOpacity(
-                                      opacity: afterTakePhoto ? 1.0 : 0.0,
-                                      duration: const Duration(
-                                        milliseconds: 300,
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            "Remaining Time",
+                            Center(
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Opacity(
+                                    opacity: afterTakePhoto ? 1.0 : 0.0,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          "Remaining Time",
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.titleMedium,
+                                        ),
+                                        SizedBox(height: 4),
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 6,
+                                            horizontal: 14,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.2,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              24,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            slotCountdown == 1
+                                                ? "Cheese!"
+                                                : formatTime(slotCountdown),
                                             textAlign: TextAlign.center,
                                             style: AppTypography.titleMedium,
                                           ),
-                                          SizedBox(height: 4),
-                                          Container(
-                                            padding: EdgeInsets.symmetric(
-                                              vertical: 6,
-                                              horizontal: 14,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.2,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(24),
-                                            ),
-                                            child: Text(
-                                              slotCountdown == 1
-                                                  ? "Cheese!"
-                                                  : formatTime(slotCountdown),
-                                              textAlign: TextAlign.center,
-                                              style: AppTypography.titleMedium,
-                                            ),
-                                          ),
-                                          SizedBox(
-                                            height: isLandscape ? 24 : 12,
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                        SizedBox(height: isLandscape ? 24 : 12),
+                                      ],
                                     ),
-                                    AnimatedOpacity(
-                                      opacity: chanceRetake == 2 ? 1.0 : 0.0,
-                                      duration: const Duration(
-                                        milliseconds: 300,
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            "Done!",
-                                            textAlign: TextAlign.center,
-                                            style: AppTypography.heading3,
-                                          ),
-                                          Text(
-                                            "Please click the button below to continue.",
-                                            textAlign: TextAlign.center,
-                                            style: AppTypography.bodyMedium,
-                                          ),
-                                          SizedBox(
-                                            height: isLandscape ? 24 : 12,
-                                          ),
-                                        ],
-                                      ),
+                                  ),
+                                  Opacity(
+                                    opacity: chanceRetake == 2 ? 1.0 : 0.0,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          "Done!",
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.heading3,
+                                        ),
+                                        Text(
+                                          "Please click the button below to continue.",
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.bodyMedium,
+                                        ),
+                                        SizedBox(height: isLandscape ? 24 : 12),
+                                      ],
                                     ),
-                                    AnimatedOpacity(
-                                      opacity:
-                                          filledPhotosCount >= totalSlots &&
-                                              chanceRetake == 0
-                                          ? 1.0
-                                          : 0.0,
-                                      duration: const Duration(
-                                        milliseconds: 300,
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            "Done!",
-                                            textAlign: TextAlign.center,
-                                            style: AppTypography.heading3,
-                                          ),
-                                          Text(
-                                            "You can retake by simply click on image",
-                                            textAlign: TextAlign.center,
-                                            style: AppTypography.bodyMedium,
-                                          ),
-                                          SizedBox(
-                                            height: isLandscape ? 24 : 12,
-                                          ),
-                                        ],
-                                      ),
+                                  ),
+                                  Opacity(
+                                    opacity:
+                                        filledPhotosCount >= totalSlots &&
+                                            chanceRetake == 0
+                                        ? 1.0
+                                        : 0.0,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          "Done!",
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.heading3,
+                                        ),
+                                        Text(
+                                          "You can retake by simply click on image",
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.bodyMedium,
+                                        ),
+                                        SizedBox(height: isLandscape ? 24 : 12),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
 
@@ -285,6 +278,48 @@ class CameraSessionView extends StatelessWidget {
                                 chanceRetake: chanceRetake,
                               ),
                             ),
+                            if (slotCountdown == 0 && !isTakingPicture) ...[
+                              const SizedBox(height: 12),
+                              AppButton(
+                                label: "Retry Capture",
+                                width: 170,
+                                onTap: onCapturePressed ?? () {},
+                              ),
+                              if (errorMessage != null) ...[
+                                const SizedBox(height: 12),
+
+                                Text(
+                                  errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 14,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                if (isReconnecting)
+                                  const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  )
+                                else
+                                  AppButton(
+                                    label: 'Reconnect Camera',
+                                    width: 200,
+                                    onTap: onReconnect ?? () {},
+                                  ),
+
+                                const SizedBox(height: 8),
+
+                                AppButton(
+                                  label: 'Back',
+                                  width: 200,
+                                  variant: AppButtonVariant.outline,
+                                  onTap: onBack ?? () {},
+                                ),
+                              ],
+                            ],
                             if ((filledPhotosCount >= totalSlots &&
                                     chanceRetake == 0) ||
                                 chanceRetake == 2) ...[

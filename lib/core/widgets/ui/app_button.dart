@@ -76,17 +76,8 @@ class _AppButtonState extends State<AppButton> {
     }
 
     return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedScale(
-        scale: _isPressed ? 0.96 : 1.0,
-        duration: Duration(milliseconds: 100),
-        curve: Curves.easeInOut,
-        child: Container(
+      onTap: widget.onTap,
+      child: Container(
           width: widget.width ?? double.infinity,
           height: widget.height,
           padding:
@@ -137,7 +128,6 @@ class _AppButtonState extends State<AppButton> {
             ],
           ),
         ),
-      ),
     );
   }
 }

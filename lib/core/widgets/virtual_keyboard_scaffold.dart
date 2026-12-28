@@ -55,24 +55,7 @@ class VirtualKeyboardScaffold extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    transitionBuilder: (child, animation) {
-                      return SlideTransition(
-                        position:
-                            Tween<Offset>(
-                              begin: const Offset(0, 1),
-                              end: Offset.zero,
-                            ).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeOutCubic,
-                              ),
-                            ),
-                        child: child,
-                      );
-                    },
-                    child: isKeyboardVisible
+                  child: isKeyboardVisible
                         ? Material(
                             key: const ValueKey('keyboard_visible'),
                             elevation: 16.0,
@@ -84,10 +67,7 @@ class VirtualKeyboardScaffold extends StatelessWidget {
                               onSubmit: () => keyboardCubit.hideKeyboard(),
                             ),
                           )
-                        : const SizedBox.shrink(
-                            key: ValueKey('keyboard_hidden'),
-                          ),
-                  ),
+                        : const SizedBox.shrink(),
                 ),
               ],
             );

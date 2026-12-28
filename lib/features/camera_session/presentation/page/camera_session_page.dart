@@ -24,8 +24,9 @@ class CameraSessionPage extends StatelessWidget {
             previous.runtimeType != current.runtimeType,
         listener: ((context, state) {
           state.maybeWhen(
-            ready: (_, _, _, _, _, _, _, _, _, _) {
+            ready: (_, _, _, _, _, _, _, _, _, _, _, _) {
               final sessionCubit = context.read<SessionCubit>();
+
               if (sessionCubit.state.phase == SessionPhase.preparing) {
                 sessionCubit.startShooting();
               }
@@ -49,84 +50,88 @@ class CameraSessionPage extends StatelessWidget {
             );
           },
           builder: (context, state) {
-            return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              transitionBuilder: (Widget child, Animation<double> animation) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              child: state.maybeWhen(
-                initial: (prepareSeconds, frameName, controller, isWinUsb) {
-                  final bool hasWebcam =
-                      !isWinUsb &&
-                      controller != null &&
-                      controller.value.isInitialized;
-                  if (!isWinUsb && !hasWebcam) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    );
-                  }
+            return state.maybeWhen(
+              initial: (prepareSeconds, frameName, controller, isWinUsb) {
+                final bool hasWebcam =
+                    !isWinUsb &&
+                    controller != null &&
+                    controller.value.isInitialized;
+                if (!isWinUsb && !hasWebcam) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  );
+                }
 
-                  return PrepareView(
-                    key: const ValueKey('prepare_view'),
-                    prepareSeconds: prepareSeconds,
-                    frameName: frameName ?? '',
+                return PrepareView(
+                  key: const ValueKey('prepare_view'),
+                  prepareSeconds: prepareSeconds,
+                  frameName: frameName ?? '',
+                  controller: controller,
+                  isWinUsb: isWinUsb,
+                  onStartPressed: () {
+                    context.read<CameraSessionCubit>().skipAndStart();
+                    context.read<SessionCubit>().startShooting();
+                  },
+                );
+              },
+              ready:
+                  (
+                    controller,
+                    isWinUsb,
+                    cameraName,
+                    frameConfig,
+                    slotCountdown,
+                    currentSlotIndex,
+                    totalSlots,
+                    capturedPhotos,
+                    isTakingPicture,
+                    chanceRetake,
+                    errorMessage,
+                    isReconnecting,
+                  ) => CameraSessionView(
+                    key: const ValueKey('camera_view'),
                     controller: controller,
                     isWinUsb: isWinUsb,
-                    onStartPressed: () {
-                      context.read<CameraSessionCubit>().skipAndStart();
-                      context.read<SessionCubit>().startShooting();
+                    frameConfig: frameConfig,
+                    currentSlotIndex: currentSlotIndex,
+                    totalSlots: totalSlots,
+                    slotCountdown: slotCountdown,
+                    capturedPhotos: capturedPhotos,
+                    isTakingPicture: isTakingPicture,
+                    chanceRetake: chanceRetake,
+                    errorMessage: errorMessage,
+                    isReconnecting: isReconnecting,
+                    onReconnect: () {
+                      context.read<CameraSessionCubit>().reconnectCamera();
                     },
-                  );
+                    onBack: () {
+                      context.go(AppRoutes.frameSelection);
+                    },
+                    onCapturePressed: () {
+                      context
+                          .read<CameraSessionCubit>()
+                          .takePictureForCurrentSlot();
+                    },
+                    onSlotTapped: (index) {
+                      context.read<CameraSessionCubit>().retakePhotoAt(index);
+                    },
+                    onPrintPreview: () {
+                      context.read<CameraSessionCubit>().gotPrintPreview();
+                      context.read<SessionCubit>().startReview();
+                    },
+                  ),
+              print: (frameConfig, capturedPhotos, mirrorImg) => PreviewView(
+                key: const ValueKey('preview_view'),
+                frame: frameConfig,
+                capturedPhotos: capturedPhotos,
+                isMirrored: mirrorImg,
+                onMirrorPressed: () {
+                  context.read<CameraSessionCubit>().toggleMirrorImage();
                 },
-                ready:
-                    (
-                      controller,
-                      isWinUsb,
-                      cameraName,
-                      frameConfig,
-                      slotCountdown,
-                      currentSlotIndex,
-                      totalSlots,
-                      capturedPhotos,
-                      isTakingPicture,
-                      chanceRetake,
-                    ) => CameraSessionView(
-                      key: const ValueKey('camera_view'),
-                      controller: controller,
-                      isWinUsb: isWinUsb,
-                      frameConfig: frameConfig,
-                      currentSlotIndex: currentSlotIndex,
-                      totalSlots: totalSlots,
-                      slotCountdown: slotCountdown,
-                      capturedPhotos: capturedPhotos,
-                      isTakingPicture: isTakingPicture,
-                      chanceRetake: chanceRetake,
-                      onCapturePressed: () {
-                        context
-                            .read<CameraSessionCubit>()
-                            .takePictureForCurrentSlot();
-                      },
-                      onSlotTapped: (index) {
-                        context.read<CameraSessionCubit>().retakePhotoAt(index);
-                      },
-                      onPrintPreview: () {
-                        context.read<CameraSessionCubit>().gotPrintPreview();
-                        context.read<SessionCubit>().startReview();
-                      },
-                    ),
-                print: (frameConfig, capturedPhotos, mirrorImg) => PreviewView(
-                  key: const ValueKey('preview_view'),
-                  frame: frameConfig,
-                  capturedPhotos: capturedPhotos,
-                  isMirrored: mirrorImg,
-                  onMirrorPressed: () {
-                    context.read<CameraSessionCubit>().toggleMirrorImage();
-                  },
-                ),
-                orElse: () => const Center(
-                  key: ValueKey('loading_default'),
-                  child: CircularProgressIndicator(color: Colors.white),
-                ),
+              ),
+              orElse: () => const Center(
+                key: ValueKey('loading_default'),
+                child: CircularProgressIndicator(color: Colors.white),
               ),
             );
           },

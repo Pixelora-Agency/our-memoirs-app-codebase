@@ -80,25 +80,10 @@ class CameraManager {
   Future<void> _startInternal() async {
     final config = await _repo.load();
     await _applyConfigInternal(config, persist: false);
-
-    if (_status == CameraStatus.error &&
-        config.sourceType == CameraSourceType.winUsb) {
-      log('WinUSB failed, falling back to webcam');
-
-      await _applyConfigInternal(
-        config.copyWith(sourceType: CameraSourceType.webcam),
-        persist: false,
-      );
-    }
   }
 
-  Future<void> applyConfig(
-    CameraConfig config, {
-    bool persist = true,
-  }) {
-    return _enqueue(
-      () => _applyConfigInternal(config, persist: persist),
-    );
+  Future<void> applyConfig(CameraConfig config, {bool persist = true}) {
+    return _enqueue(() => _applyConfigInternal(config, persist: persist));
   }
 
   Future<void> _applyConfigInternal(
@@ -111,10 +96,19 @@ class CameraManager {
     try {
       if (persist) await _repo.save(config);
 
-      if (_service == null ||
-          _config?.sourceType != config.sourceType) {
+      if (_service == null || _config?.sourceType != config.sourceType) {
         await _service?.dispose();
+
         _service = buildService(config);
+
+        if (_service is WinUsbCameraService) {
+          (_service as WinUsbCameraService).onConnectionLost = (message) {
+            if (_closing) return;
+
+            lastError = message;
+            setStatus(CameraStatus.error);
+          };
+        }
       }
 
       _config = config;
@@ -134,9 +128,7 @@ class CameraManager {
       final isTemporary = current is! WinUsbCameraService;
 
       final winUsb = isTemporary
-          ? WinUsbCameraService(
-              config: _config ?? const CameraConfig(),
-            )
+          ? WinUsbCameraService(config: _config ?? const CameraConfig())
           : current as WinUsbCameraService;
 
       try {

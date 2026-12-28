@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
@@ -53,15 +54,15 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
         currentStatus = await cameraManager.statusStream
             .firstWhere((s) => s != CameraStatus.connecting)
             .timeout(
-              const Duration(seconds: 10),
+              const Duration(seconds: 35),
               onTimeout: () => cameraManager.status,
             );
       }
 
-      if (currentStatus == CameraStatus.error) {
+      if (currentStatus != CameraStatus.ready) {
         emit(
           CameraSessionState.error(
-            cameraManager.lastError ?? 'Camera not found',
+            cameraManager.lastError ?? 'Camera initialization timed out. Check the USB connection and try again.',
           ),
         );
         return;
@@ -203,19 +204,32 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
     final currentState = state.maybeMap(ready: (s) => s, orElse: () => null);
     if (currentState == null || currentState.isTakingPicture) return;
 
+    emit(currentState.copyWith(isTakingPicture: true, errorMessage: null));
+
     final bool isWinUsb = currentState.isWinUsb || _isWinUsb;
     final CameraController? ctrl = isWinUsb
         ? null
         : (currentState.controller ?? _activeController);
 
     if (!isWinUsb && (ctrl == null || !ctrl.value.isInitialized)) {
+      emit(
+        currentState.copyWith(
+          isTakingPicture: false,
+          slotCountdown: 0,
+          errorMessage: 'Camera is not initialized. Please reconnect.',
+        ),
+      );
       return;
     }
 
     emit(currentState.copyWith(isTakingPicture: true));
 
     try {
-      await audioPlayer!.play(AssetSource('audio/camera-shutter.mp3'));
+      try {
+        await audioPlayer?.play(AssetSource('audio/camera-shutter.mp3'));
+      } catch (error) {
+        debugPrint('[CameraSession] Shutter sound unavailable: $error');
+      }
 
       final String savePath = await getCachePhotoPath();
 
@@ -288,11 +302,15 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
       debugPrint('[CameraSession] Capture failed: $e');
       debugPrintStack(stackTrace: stackTrace);
 
+      if (isClosed) return;
+
       state.maybeMap(
         ready: (s) {
           emit(
             s.copyWith(
               isTakingPicture: false,
+              slotCountdown: 0,
+              errorMessage: 'Capture failed: $e',
             ),
           );
         },
@@ -333,8 +351,6 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
         if (audioPlayer != null) {
           try {
             audioPlayer!.stop();
-
-            audioPlayer!.dispose();
           } catch (e) {
             debugPrint("Audio Player already disposed or not ready");
           }
@@ -366,13 +382,72 @@ class CameraSessionCubit extends Cubit<CameraSessionState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     prepareTimer?.cancel();
 
     cameraSessionTimer?.cancel();
 
-    audioPlayer!.dispose();
+    await audioPlayer?.dispose();
 
     return super.close();
+  }
+
+  Future<void> reconnectCamera() async {
+    final currentState = state.maybeMap(ready: (s) => s, orElse: () => null);
+
+    if (currentState == null || currentState.isReconnecting) return;
+
+    final config = cameraManager.config;
+    if (config == null) return;
+
+    cameraSessionTimer?.cancel();
+
+    emit(
+      currentState.copyWith(
+        isReconnecting: true,
+        errorMessage: null,
+        slotCountdown: 0,
+      ),
+    );
+
+    try {
+      await cameraManager.applyConfig(config);
+
+      if (isClosed) return;
+
+      if (cameraManager.status != CameraStatus.ready) {
+        throw StateError(cameraManager.lastError ?? 'Camera reconnect failed.');
+      }
+
+      state.maybeMap(
+        ready: (s) {
+          emit(
+            s.copyWith(
+              isReconnecting: false,
+              errorMessage: null,
+              controller: cameraManager.controller,
+            ),
+          );
+        },
+        orElse: () {},
+      );
+
+      startSlotCountdown();
+    } catch (e) {
+      if (isClosed) return;
+
+      state.maybeMap(
+        ready: (s) {
+          emit(
+            s.copyWith(
+              isReconnecting: false,
+              errorMessage: 'Reconnect failed: $e',
+              slotCountdown: 0,
+            ),
+          );
+        },
+        orElse: () {},
+      );
+    }
   }
 }

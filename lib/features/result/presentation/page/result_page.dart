@@ -117,12 +117,7 @@ class _ResultPageState extends State<ResultPage> {
               AppDialog.show(
                 context,
                 barrierDismissible: false,
-                icon: Image.asset(
-                  'assets/images/placeholder/loading.gif',
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.cover,
-                ),
+                icon: const Icon(Icons.hourglass_top_rounded, size: 72, color: AppColors.primary700),
                 message: 'Sending email...',
                 type: DialogType.loading,
               );
@@ -259,12 +254,7 @@ class _ResultPageState extends State<ResultPage> {
                   ),
                 ),
               ),
-              BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-                child: Container(
-                  color: AppColors.neutral50.withValues(alpha: 0.1),
-                ),
-              ),
+              Container(color: AppColors.neutral50.withValues(alpha: 0.1)),
               Positioned(
                 bottom: isLandscape ? 90 : 30,
                 left: isLandscape ? -20 : -35,
@@ -347,11 +337,11 @@ class _ResultPageState extends State<ResultPage> {
                             ),
                           ),
                           AnimatedSize(
-                            duration: const Duration(milliseconds: 280),
+                            duration: Duration.zero,
                             curve: Curves.easeInOutCubic,
                             alignment: Alignment.topCenter,
                             child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 320),
+                              duration: Duration.zero,
                               switchOutCurve: const Interval(
                                 0.0,
                                 0.3,

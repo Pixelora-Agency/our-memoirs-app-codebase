@@ -10,7 +10,6 @@ import 'camera_config.dart';
 import 'camera_service.dart';
 import 'detected_gphoto_camera.dart';
 
-
 class _GphotoProcessStopException implements Exception {
   final String message;
 
@@ -19,7 +18,6 @@ class _GphotoProcessStopException implements Exception {
   @override
   String toString() => message;
 }
-
 
 class WinUsbCameraService implements CameraService {
   WinUsbCameraService({required this.config, this.simulatedAutoDetectOutput});
@@ -36,21 +34,41 @@ class WinUsbCameraService implements CameraService {
   bool _connected = false;
   bool _busy = false;
   bool _liveRunning = false;
+  bool _recoveringLiveView = false;
   int _liveGeneration = 0;
+  bool _recoveryFailed = false;
+  bool _disposing = false;
+  bool _isStarting = false;
+  bool _processStopFailed = false;
+
+  Future<void>? _recoveryTask;
+
+  DateTime? _captureAt;
+
+  void scheduleCapture(Duration countdown) {
+    _captureAt = DateTime.now().add(countdown);
+  }
+
+  // Durasi potongan preview berikutnya. 0 = jangan mulai lagi.
+  int _previewSeconds() {
+    final at = _captureAt;
+    if (at == null) return 5;
+    return (at.difference(DateTime.now()).inSeconds - 3).clamp(0, 5);
+  }
 
   Process? _previewProcess;
   Future<void>? _previewTask;
   final StreamController<Uint8List> _liveCtrl =
       StreamController<Uint8List>.broadcast();
 
-  static const Duration _frameInterval = Duration(milliseconds: 100);
+  static const Duration _frameInterval = Duration(milliseconds: 200);
   static const Duration _firstFrameTimeout = Duration(seconds: 25);
   static const int _maxJpegBytes = 16 * 1024 * 1024;
   bool _validatingFrame = false;
   Future<void>? _frameValidationTask;
 
   @override
-  bool get isConnected => _connected;
+  bool get isConnected => _connected && !_recoveryFailed;
 
   @override
   CameraController? get controller => null;
@@ -59,6 +77,16 @@ class WinUsbCameraService implements CameraService {
   Stream<Uint8List> get liveViewStream => _liveCtrl.stream;
 
   void log(String message) => AppLogger.log('[Gphoto] $message');
+
+  @override
+  void Function(String error)? onConnectionLost;
+
+  void _notifyConnectionLost(String message) {
+    if (_disposing) return;
+
+    log('Camera connection lost: $message');
+    onConnectionLost?.call(message);
+  }
 
   bool _isValidJpeg(Uint8List bytes) =>
       bytes.length >= 2048 &&
@@ -75,12 +103,30 @@ class WinUsbCameraService implements CameraService {
       'could not capture image',
       'error: could not capture',
       'timeout reading from or writing to the port',
+      'could not query kernel driver',
       'usb device not responding',
+      'ptp device busy',
     ];
 
     return errors.any(output.contains);
   }
 
+  bool _isPtpTimeout(String error) {
+    final value = error.toLowerCase();
+
+    const errors = [
+      'ptp timeout',
+      'timeout reading from or writing to the port',
+      'could not query kernel driver',
+      'usb device not responding',
+    ];
+
+    return errors.any(value.contains);
+  }
+
+  bool _isPtpBusy(String error) {
+    return error.toLowerCase().contains('ptp device busy');
+  }
 
   bool _reportedTextModeFix = false;
   int _invalidFrameCount = 0;
@@ -110,9 +156,7 @@ class WinUsbCameraService implements CameraService {
 
     final normalized = BytesBuilder(copy: false);
     for (var i = 0; i < bytes.length; i++) {
-      if (bytes[i] == 0x0D &&
-          i + 1 < bytes.length &&
-          bytes[i + 1] == 0x0A) {
+      if (bytes[i] == 0x0D && i + 1 < bytes.length && bytes[i + 1] == 0x0A) {
         normalized.addByte(0x0A);
         i++;
       } else {
@@ -131,8 +175,10 @@ class WinUsbCameraService implements CameraService {
 
     _invalidFrameCount++;
     if (_invalidFrameCount <= 5 || _invalidFrameCount % 100 == 0) {
-      log('Discard invalid JPEG (${bytes.length} bytes), '
-          'total=$_invalidFrameCount');
+      log(
+        'Discard invalid JPEG (${bytes.length} bytes), '
+        'total=$_invalidFrameCount',
+      );
     }
     return null;
   }
@@ -178,8 +224,12 @@ class WinUsbCameraService implements CameraService {
       environment: buildEnv(exe),
     );
 
-    final stdoutFuture = process.stdout.transform(systemEncoding.decoder).join();
-    final stderrFuture = process.stderr.transform(systemEncoding.decoder).join();
+    final stdoutFuture = process.stdout
+        .transform(systemEncoding.decoder)
+        .join();
+    final stderrFuture = process.stderr
+        .transform(systemEncoding.decoder)
+        .join();
 
     try {
       final exitCode = await process.exitCode.timeout(timeout);
@@ -197,25 +247,22 @@ class WinUsbCameraService implements CameraService {
       process.kill();
 
       try {
-        await process.exitCode.timeout(
-          const Duration(seconds: 5),
-        );
+        await process.exitCode.timeout(const Duration(seconds: 5));
       } on TimeoutException {
+        _processStopFailed = true;
+        _recoveryFailed = true;
+
         log('Cannot stop gphoto2 pid=${process.pid}');
 
         throw _GphotoProcessStopException(
-          'gphoto2 process ${process.pid} gagal dihentikan. '
-          'Capture berikutnya dibatalkan.',
+          'gphoto2 process ${process.pid} gagal dihentikan.',
         );
       }
 
       log('gphoto2 process ${process.pid} terminated');
 
-      throw TimeoutException(
-        'gphoto2 timeout (${timeout.inSeconds}s)',
-      );
+      throw TimeoutException('gphoto2 timeout (${timeout.inSeconds}s)');
     }
-
   }
 
   Future<List<DetectedGphotoCamera>> detectCameras({
@@ -235,12 +282,11 @@ class WinUsbCameraService implements CameraService {
     // Deteksi kosong sesaat dapat terjadi ketika perangkat USB/PTP baru pulih.
     // Retry dibatasi, bukan loop tanpa akhir.
     for (var attempt = 1; attempt <= 3; attempt++) {
-      final result = await runGphoto(
-        ['--auto-detect'],
-        timeout: const Duration(seconds: 15),
-      );
+      final result = await runGphoto([
+        '--auto-detect',
+      ], timeout: const Duration(seconds: 15));
 
-      if (result.exitCode != 0) {
+      if (result.exitCode != 0 || _hasPtpError(result)) {
         throw StateError(
           'gphoto2 --auto-detect gagal (exit=${result.exitCode}): '
           '${result.stderr}',
@@ -265,7 +311,21 @@ class WinUsbCameraService implements CameraService {
 
   @override
   Future<void> connect({CameraConfig? overrideConfig}) async {
+    if (_disposing) {
+      throw StateError('Camera service sudah ditutup.');
+    }
+
     if (overrideConfig != null) config = overrideConfig;
+
+    if (_processStopFailed) {
+      throw StateError(
+        'Proses gphoto2 sebelumnya gagal dihentikan. '
+        'Restart aplikasi sebelum menghubungkan kamera kembali.',
+      );
+    }
+
+    _recoveryFailed = false;
+
     await disconnect();
 
     final cameras = await detectCameras();
@@ -289,20 +349,54 @@ class WinUsbCameraService implements CameraService {
     _detectedPort = selected.port;
     _connected = true;
     log('Selected ${selected.name} at ${selected.port}');
-
     if (simulatedAutoDetectOutput == null) {
+      Object? lastError;
+
+      _isStarting = true;
+
       try {
-        await startLiveView();
-      } catch (_) {
+        for (var attempt = 1; attempt <= 3; attempt++) {
+          try {
+            await startLiveView();
+
+            log('Live view startup successful.');
+            return;
+          } catch (error) {
+            lastError = error;
+
+            log('Live view startup attempt $attempt/3 failed: $error');
+
+            await stopLiveView();
+
+            if (attempt < 3) {
+              await Future.delayed(Duration(seconds: attempt));
+            }
+          }
+        }
+
         _connected = false;
-        await stopLiveView();
-        rethrow;
+
+        throw StateError(
+          'Kamera terdeteksi, tetapi live preview gagal dimulai: $lastError',
+        );
+      } finally {
+        _isStarting = false;
       }
     }
   }
 
   Future<void> startLiveView() async {
-    if (!_connected || _liveRunning || _busy ||
+    if (_disposing) {
+      throw StateError('Camera service sedang ditutup.');
+    }
+
+    if (_recoveryFailed) {
+      throw StateError('Recovery gagal. Kamera perlu di-reconnect.');
+    }
+
+    if (!_connected ||
+        _liveRunning ||
+        _busy ||
         simulatedAutoDetectOutput != null) {
       return;
     }
@@ -364,11 +458,13 @@ class WinUsbCameraService implements CameraService {
     final frameBuffer = BytesBuilder(copy: false);
     final stopwatch = Stopwatch()..start();
 
+    var endedNormally = false;
+
     try {
       final exe = _exePath!;
       final args = <String>[
         if (_detectedPort != null) ...['--port', _detectedPort!],
-        '--capture-movie',
+        '--capture-movie=${_previewSeconds().clamp(1, 5)}s',
         '--stdout',
       ];
 
@@ -381,7 +477,13 @@ class WinUsbCameraService implements CameraService {
       );
 
       if (!_liveRunning || generation != _liveGeneration) {
-        process.kill();
+        // Tunggu selesai sendiri, jangan di-kill.
+        await Future.wait([
+          process.stdout.drain<void>(),
+          process.stderr.drain<void>(),
+          process.exitCode,
+        ]);
+        if (!firstFrame.isCompleted) firstFrame.complete();
         return;
       }
       _previewProcess = process;
@@ -410,25 +512,25 @@ class WinUsbCameraService implements CameraService {
                 final frame = frameBuffer.takeBytes();
                 final elapsedMs = stopwatch.elapsedMilliseconds;
 
-                if (elapsedMs - lastEmitMs >=
-                        _frameInterval.inMilliseconds &&
+                if (elapsedMs - lastEmitMs >= _frameInterval.inMilliseconds &&
                     generation == _liveGeneration &&
                     !_liveCtrl.isClosed &&
                     !_validatingFrame) {
                   lastEmitMs = elapsedMs;
                   _validatingFrame = true;
                   late final Future<void> validation;
-                  validation = _emitDecodedFrame(
-                    frame,
-                    generation,
-                    firstFrame,
-                    onAccepted: () => frameCount++,
-                  ).whenComplete(() {
-                    _validatingFrame = false;
-                    if (identical(_frameValidationTask, validation)) {
-                      _frameValidationTask = null;
-                    }
-                  });
+                  validation =
+                      _emitDecodedFrame(
+                        frame,
+                        generation,
+                        firstFrame,
+                        onAccepted: () => frameCount++,
+                      ).whenComplete(() {
+                        _validatingFrame = false;
+                        if (identical(_frameValidationTask, validation)) {
+                          _frameValidationTask = null;
+                        }
+                      });
                   _frameValidationTask = validation;
                   unawaited(validation);
                 }
@@ -474,9 +576,12 @@ class WinUsbCameraService implements CameraService {
             '(exit=$exitCode).',
           ),
         );
-      } else if (frameCount > 0 && generation == _liveGeneration &&
+      } else if (frameCount > 0 &&
+          generation == _liveGeneration &&
           _liveRunning) {
-        if (!_liveCtrl.isClosed) {
+        if (exitCode == 0) {
+          endedNormally = true;
+        } else if (!_liveCtrl.isClosed) {
           _liveCtrl.addError(
             StateError('Live preview process berhenti (exit=$exitCode).'),
           );
@@ -493,12 +598,92 @@ class WinUsbCameraService implements CameraService {
       }
     } finally {
       if (identical(_previewProcess, process)) _previewProcess = null;
+
+      final shouldRecover =
+          generation == _liveGeneration &&
+          _liveRunning &&
+          _connected &&
+          !_busy &&
+          !_recoveryFailed &&
+          !_disposing;
+
       if (generation == _liveGeneration) {
         _liveRunning = false;
         _previewTask = null;
         _validatingFrame = false;
         _frameValidationTask = null;
       }
+
+      if (shouldRecover && !_isStarting) {
+        if (endedNormally) {
+          if (_previewSeconds() > 0) {
+            unawaited(
+              startLiveView().catchError((Object e) {
+                log('Restart preview gagal: $e');
+                return _recoverLiveView();
+              }),
+            );
+          }
+        } else {
+          unawaited(_recoverLiveView());
+        }
+      }
+    }
+  }
+
+  Future<void> _recoverLiveView() {
+    if (_recoveryTask != null) return _recoveryTask!;
+
+    if (!_connected || _busy || _disposing || _recoveryFailed) {
+      return Future.value();
+    }
+
+    late final Future<void> task;
+
+    task = _runRecovery().whenComplete(() {
+      if (identical(_recoveryTask, task)) {
+        _recoveryTask = null;
+      }
+    });
+
+    _recoveryTask = task;
+    return task;
+  }
+
+  Future<void> _runRecovery() async {
+    _recoveringLiveView = true;
+
+    try {
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        if (!_connected || _busy || _disposing || _liveRunning) return;
+
+        await Future.delayed(Duration(seconds: attempt));
+
+        if (!_connected || _busy || _disposing || _liveRunning) return;
+
+        try {
+          log('Recovering live view, attempt $attempt/3');
+
+          await startLiveView();
+
+          log('Live view recovered');
+          return;
+        } catch (error) {
+          log('Live view recovery attempt $attempt failed: $error');
+        }
+      }
+
+      if (_connected && !_disposing && !_busy && !_liveRunning) {
+        _recoveryFailed = true;
+        _connected = false;
+
+        const message = 'Live view recovery gagal setelah 3 percobaan.';
+
+        log(message);
+        _notifyConnectionLost(message);
+      }
+    } finally {
+      _recoveringLiveView = false;
     }
   }
 
@@ -511,22 +696,40 @@ class WinUsbCameraService implements CameraService {
 
     if (process != null) {
       log('Stopping live view pid=${process.pid}');
-      process.kill();
 
       try {
-        await process.exitCode.timeout(const Duration(seconds: 5));
+        await process.exitCode.timeout(const Duration(seconds: 8));
       } on TimeoutException {
-        log('Live view did not stop in 5 seconds');
+        log('Live view did not stop in 8 seconds. Killing again.');
 
         process.kill();
 
-        // Jangan lanjut capture jika proses belum dipastikan berhenti.
-        await process.exitCode.timeout(const Duration(seconds: 2));
+        try {
+          await process.exitCode.timeout(const Duration(seconds: 2));
+        } on TimeoutException {
+          _processStopFailed = true;
+          _recoveryFailed = true;
+          _connected = false;
+
+          throw _GphotoProcessStopException(
+            'Live preview process ${process.pid} gagal dihentikan.',
+          );
+        }
       }
     }
 
     if (task != null) {
-      await task.timeout(const Duration(seconds: 5));
+      try {
+        await task.timeout(const Duration(seconds: 8));
+      } on TimeoutException {
+        _processStopFailed = true;
+        _recoveryFailed = true;
+        _connected = false;
+
+        throw const _GphotoProcessStopException(
+          'Live preview task gagal diselesaikan.',
+        );
+      }
     }
 
     if (identical(_previewProcess, process)) {
@@ -540,10 +743,36 @@ class WinUsbCameraService implements CameraService {
     log('Live view fully stopped');
   }
 
+  Future<bool> _refreshCameraPort() async {
+    if (_disposing || _processStopFailed) return false;
+
+    try {
+      final result = await runGphoto(['--auto-detect']);
+      if (result.exitCode != 0) return false;
+
+      final cameras = parseAutoDetectOutput(result.stdout.toString());
+      if (cameras.isEmpty) return false;
+
+      _detectedPort = cameras.first.port; // asumsi hanya 1 kamera
+      return true;
+    } catch (error) {
+      log('Deteksi ulang gagal: $error');
+      return false;
+    }
+  }
+
   @override
   Future<Uint8List> capturePhotoBytes() async {
-    if (!_connected) {
-      throw StateError('Kamera belum terhubung');
+    final recovery = _recoveryTask;
+
+    if (recovery != null) {
+      await recovery;
+    }
+
+    if (!_connected || _recoveryFailed || _disposing) {
+      throw StateError(
+        'Camera Not Ready. Recovery gagal atau kamera terputus.',
+      );
     }
 
     if (_busy) {
@@ -552,8 +781,7 @@ class WinUsbCameraService implements CameraService {
 
     _busy = true;
 
-    final restartPreview =
-        _connected && simulatedAutoDetectOutput == null;
+    final restartPreview = _connected && simulatedAutoDetectOutput == null;
 
     Directory? tempDir;
     var captureSucceeded = false;
@@ -568,19 +796,15 @@ class WinUsbCameraService implements CameraService {
       // Hentikan live view sebelum mengakses kamera.
       await stopLiveView();
 
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future.delayed(const Duration(seconds: 2));
 
-      tempDir = await Directory.systemTemp.createTemp(
-        'our_memoirs_capture_',
-      );
+      tempDir = await Directory.systemTemp.createTemp('our_memoirs_capture_');
 
       Future<Uint8List> captureOnce(int attempt) async {
         final result = await runGphoto(
           [
-            if (_detectedPort != null) ...[
-              '--port',
-              _detectedPort!,
-            ],
+            if (_detectedPort != null) ...['--port', _detectedPort!],
+            '--set-config', 'viewfinder=0', // tambahkan ini
             '--capture-image-and-download',
             '--force-overwrite',
             '--filename',
@@ -590,21 +814,14 @@ class WinUsbCameraService implements CameraService {
           timeout: const Duration(seconds: 30),
         );
 
-        log(
-          'Capture attempt $attempt: exit=${result.exitCode}',
-        );
+        log('Capture attempt $attempt: exit=${result.exitCode}');
 
         if (_hasPtpError(result)) {
-          throw StateError(
-            'PTP error: ${result.stderr}',
-          );
+          throw StateError('Camera transport failed: ${result.stderr}');
         }
 
         if (result.exitCode != 0) {
-          throw StateError(
-            'Capture failed (exit=${result.exitCode}): '
-            '${result.stderr}',
-          );
+          throw StateError('Capture failed with exit code ${result.exitCode}');
         }
 
         final files = await tempDir!
@@ -615,23 +832,18 @@ class WinUsbCameraService implements CameraService {
               final name = file.uri.pathSegments.last.toLowerCase();
 
               return name.startsWith('capture_$attempt.') &&
-                  (name.endsWith('.jpg') ||
-                      name.endsWith('.jpeg'));
+                  (name.endsWith('.jpg') || name.endsWith('.jpeg'));
             })
             .toList();
 
         if (files.isEmpty) {
-          throw StateError(
-            'Capture attempt $attempt tidak menghasilkan JPEG.',
-          );
+          throw StateError('Capture attempt $attempt tidak menghasilkan JPEG.');
         }
 
         final bytes = await files.first.readAsBytes();
 
         if (!await _canDecode(bytes)) {
-          throw StateError(
-            'JPEG capture attempt $attempt tidak valid.',
-          );
+          throw StateError('JPEG capture attempt $attempt tidak valid.');
         }
 
         return bytes;
@@ -642,22 +854,25 @@ class WinUsbCameraService implements CameraService {
       for (var attempt = 1; attempt <= 2; attempt++) {
         try {
           log('Starting capture attempt $attempt/2');
-
           capturedBytes = await captureOnce(attempt);
           break;
         } on _GphotoProcessStopException {
-          // Jangan retry jika proses sebelumnya belum berhenti.
           rethrow;
-        } catch (error, stackTrace) {
-          log('Capture attempt $attempt failed: $error');
+        } catch (e) {
+          final error = e.toString();
 
-          if (attempt == 2) {
-            Error.throwWithStackTrace(error, stackTrace);
+          if (attempt < 2 && (_isPtpTimeout(error) || _isPtpBusy(error))) {
+            log('Capture gagal, mencoba lagi dalam 5 detik.');
+            await Future.delayed(const Duration(seconds: 5));
+            if (await _refreshCameraPort()) continue;
           }
 
-          log('Waiting 3 seconds before retry');
-
-          await Future.delayed(const Duration(seconds: 3));
+          if (_isPtpTimeout(error)) {
+            _recoveryFailed = true;
+            _connected = false;
+            _notifyConnectionLost('Komunikasi kamera gagal: $error');
+          }
+          rethrow;
         }
       }
 
@@ -680,33 +895,62 @@ class WinUsbCameraService implements CameraService {
 
       _busy = false;
 
-      if (restartPreview && _connected && captureSucceeded) {
+      _captureAt = null;
+
+      final shouldRestart =
+          captureSucceeded &&
+          _connected &&
+          !_recoveryFailed &&
+          !_disposing &&
+          !_processStopFailed;
+
+      if (shouldRestart) {
         try {
           await startLiveView();
         } catch (error) {
           log('Live preview restart failed: $error');
+          unawaited(_recoverLiveView());
         }
       }
-
-      log(
-        'Capture sequence finished: '
-        'success=$captureSucceeded',
-      );
     }
   }
 
-
   @override
   Future<void> disconnect() async {
-    await stopLiveView();
     _connected = false;
-    _detectedPort = null;
-    _detectedCameras = [];
+
+    try {
+      await stopLiveView();
+
+      final recovery = _recoveryTask;
+      if (recovery != null) {
+        await recovery;
+      }
+    } finally {
+      _detectedPort = null;
+      _detectedCameras = [];
+
+      log('Camera disconnected');
+    }
   }
 
   @override
   Future<void> dispose() async {
-    await disconnect();
-    await _liveCtrl.close();
+    if (_disposing) return;
+
+    _disposing = true;
+
+    try {
+      await disconnect();
+    } catch (error, stackTrace) {
+      log('Disconnect during dispose failed: $error');
+      log('$stackTrace');
+    } finally {
+      if (!_liveCtrl.isClosed) {
+        await _liveCtrl.close();
+      }
+
+      log('Camera service disposed');
+    }
   }
 }

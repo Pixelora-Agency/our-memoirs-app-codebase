@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' show pi;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,10 +12,8 @@ import 'printer_config.dart';
 import 'printer_service.dart';
 
 class WindowsPrintingService implements PrinterService {
-  WindowsPrintingService({
-    required PrinterConfig config,
-    this._activePrinter,
-  }) : _config = config;
+  WindowsPrintingService({required PrinterConfig config, this._activePrinter})
+    : _config = config;
 
   PrinterConfig _config;
   Printer? _activePrinter;
@@ -41,8 +40,7 @@ class WindowsPrintingService implements PrinterService {
     Printer? selectedPrinter;
 
     for (final printer in printers) {
-      if (printer.name.trim().toLowerCase() ==
-          targetName.toLowerCase()) {
+      if (printer.name.trim().toLowerCase() == targetName.toLowerCase()) {
         selectedPrinter = printer;
         break;
       }
@@ -58,10 +56,7 @@ class WindowsPrintingService implements PrinterService {
   }
 
   @override
-  Future<void> printBytes(
-    Uint8List data, {
-    PdfPageFormat? format,
-  }) async {
+  Future<void> printBytes(Uint8List data, {PdfPageFormat? format}) async {
     if (!isConnected || _activePrinter == null) {
       throw StateError('Active printer is not connected.');
     }
@@ -78,9 +73,7 @@ class WindowsPrintingService implements PrinterService {
       );
 
       if (!success) {
-        throw StateError(
-          'Printer did not confirm print job ${i + 1}.',
-        );
+        throw StateError('Printer did not confirm print job ${i + 1}.');
       }
     }
   }
@@ -97,9 +90,9 @@ class WindowsPrintingService implements PrinterService {
 
       await File(filePath).writeAsBytes(imageBytes);
 
-      final pdfBytes = await _build4RPdfBytes(
-        imageBytes,
-        isLandscape,
+      final pdfBytes = await compute(
+        _build4RPdfBytesInBackground,
+        <String, Object>{'imageBytes': imageBytes, 'isLandscape': isLandscape},
       );
 
       await printBytes(pdfBytes);
@@ -111,7 +104,6 @@ class WindowsPrintingService implements PrinterService {
     }
   }
 
-  
   // 4R portrait: 101.6 x 152 mm.
   PdfPageFormat _pageFormatFor4R() {
     return const PdfPageFormat(
@@ -120,47 +112,6 @@ class WindowsPrintingService implements PrinterService {
       marginAll: 0,
     );
   }
-
-  Future<Uint8List> _build4RPdfBytes(
-    Uint8List imageBytes,
-    bool isLandscape,
-  ) async {
-    const scale = 0.984;
-
-    final pdf = pw.Document();
-    final image = pw.MemoryImage(imageBytes);
-    final pageFormat = _pageFormatFor4R();
-
-    final imageWidth = pageFormat.width * scale;
-    final imageHeight = pageFormat.height * scale;
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: pageFormat,
-        margin: pw.EdgeInsets.zero,
-        build: (_) {
-          final content = pw.Image(
-            image,
-            width: isLandscape ? imageHeight : imageWidth,
-            height: isLandscape ? imageWidth : imageHeight,
-            fit: pw.BoxFit.fill,
-          );
-
-          return pw.Center(
-            child: isLandscape
-                ? pw.Transform.rotate(
-                    angle: pi / 2,
-                    child: content,
-                  )
-                : content,
-          );
-        },
-      ),
-    );
-
-    return pdf.save();
-  }
-
 
   @override
   Future<void> disconnect() async {
@@ -172,4 +123,46 @@ class WindowsPrintingService implements PrinterService {
   Future<void> dispose() async {
     await disconnect();
   }
+}
+
+Future<Uint8List> _build4RPdfBytesInBackground(Map<String, Object> args) async {
+  const scale = 0.984;
+
+  final imageBytes = args['imageBytes'] as Uint8List;
+  final isLandscape = args['isLandscape'] as bool;
+
+  const pageFormat = PdfPageFormat(
+    10.16 * PdfPageFormat.cm,
+    15.2 * PdfPageFormat.cm,
+    marginAll: 0,
+  );
+
+  final pdf = pw.Document();
+  final image = pw.MemoryImage(imageBytes);
+
+  final imageWidth = pageFormat.width * scale;
+  final imageHeight = pageFormat.height * scale;
+
+  pdf.addPage(
+    pw.Page(
+      pageFormat: pageFormat,
+      margin: pw.EdgeInsets.zero,
+      build: (_) {
+        final content = pw.Image(
+          image,
+          width: isLandscape ? imageHeight : imageWidth,
+          height: isLandscape ? imageWidth : imageHeight,
+          fit: pw.BoxFit.fill,
+        );
+
+        return pw.Center(
+          child: isLandscape
+              ? pw.Transform.rotate(angle: pi / 2, child: content)
+              : content,
+        );
+      },
+    ),
+  );
+
+  return await pdf.save();
 }

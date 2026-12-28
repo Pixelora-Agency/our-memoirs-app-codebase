@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui';
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -140,12 +138,7 @@ class _PreviewViewState extends State<PreviewView> {
         title: 'Printing',
         subTitle: 'This process may take few minutes',
       ),
-      icon: Image.asset(
-        'assets/images/placeholder/loading.gif',
-        width: 200,
-        height: 200,
-        fit: BoxFit.cover,
-      ),
+      icon: const Icon(Icons.hourglass_top_rounded, size: 72, color: AppColors.primary700),
       type: DialogType.loading,
     );
 
@@ -155,7 +148,7 @@ class _PreviewViewState extends State<PreviewView> {
     try {
       // 1. Ambil hasil screenshot.
       final Uint8List? imageBytes = await screenshotController.capture(
-        pixelRatio: 3.0,
+        pixelRatio: 2.0,
       );
 
       if (!mounted) return;
@@ -288,12 +281,7 @@ class _PreviewViewState extends State<PreviewView> {
           subTitle:
               'You can save your photo online or share it to friends!',
         ),
-        icon: Image.asset(
-          'assets/images/placeholder/loading.gif',
-          width: 200,
-          height: 200,
-          fit: BoxFit.cover,
-        ),
+        icon: const Icon(Icons.hourglass_top_rounded, size: 72, color: AppColors.primary700),
         footer: StatefulBuilder(
           builder: (context, setDialogState) {
             dialogStateSetter = setDialogState;
@@ -425,10 +413,7 @@ class _PreviewViewState extends State<PreviewView> {
               ),
             ),
           ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-            child: Container(color: AppColors.neutral50.withValues(alpha: 0.1)),
-          ),
+          Container(color: AppColors.neutral50.withValues(alpha: 0.1)),
           SafeArea(
             child: Center(
               child: FittedBox(

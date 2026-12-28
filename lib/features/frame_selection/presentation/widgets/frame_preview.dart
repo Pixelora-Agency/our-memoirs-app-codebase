@@ -70,9 +70,7 @@ class FramePreview extends StatelessWidget {
                           child: SizedBox.expand(
                             child: Container(
                               color: Colors.grey[400],
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 500),
-                                child: i < capturedImagePaths.length
+                              child: i < capturedImagePaths.length
                                     ? Stack(
                                         children: [
                                           SizedBox.expand(
@@ -111,7 +109,6 @@ class FramePreview extends StatelessWidget {
                                           size: 32,
                                         ),
                                       ),
-                              ),
                             ),
                           ),
                         ),

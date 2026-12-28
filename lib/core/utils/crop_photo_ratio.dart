@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -50,21 +51,21 @@ img.Image _trimBlackBorder(img.Image src, {int threshold = 20}) {
   );
 }
 
-Future<void> cropToAspectRatio(String path, double targetRatio) async {
-  final bytes = await File(path).readAsBytes();
+Uint8List? _cropImageInBackground(Map<String, Object> args) {
+  final bytes = args['bytes'] as Uint8List;
+  final targetRatio = args['ratio'] as double;
+
   var original = img.decodeImage(bytes);
-  if (original == null) {
-    debugPrint('⚠️ decodeImage gagal, crop dilewati');
-    return;
-  }
+  if (original == null) return null;
 
   original = img.bakeOrientation(original);
-  original = _trimBlackBorder(original); // <-- ini yang belum ada di kode lu
+  original = _trimBlackBorder(original);
 
   final currentRatio = original.width / original.height;
-  int cropW = original.width;
-  int cropH = original.height;
-  int x = 0, y = 0;
+  var cropW = original.width;
+  var cropH = original.height;
+  var x = 0;
+  var y = 0;
 
   if (currentRatio > targetRatio) {
     cropW = (original.height * targetRatio).round();
@@ -81,8 +82,21 @@ Future<void> cropToAspectRatio(String path, double targetRatio) async {
     width: cropW,
     height: cropH,
   );
-  await File(path).writeAsBytes(img.encodeJpg(cropped, quality: 95));
-  await FileImage(File(path)).evict();
+  return Uint8List.fromList(img.encodeJpg(cropped, quality: 95));
+}
 
-  debugPrint('crop: ${original.width}x${original.height} -> ${cropW}x$cropH');
+Future<void> cropToAspectRatio(String path, double targetRatio) async {
+  final bytes = await File(path).readAsBytes();
+  final croppedBytes = await compute(
+    _cropImageInBackground,
+    <String, Object>{'bytes': bytes, 'ratio': targetRatio},
+  );
+
+  if (croppedBytes == null) {
+    debugPrint('Image decode failed; crop skipped');
+    return;
+  }
+
+  await File(path).writeAsBytes(croppedBytes, flush: true);
+  await FileImage(File(path)).evict();
 }

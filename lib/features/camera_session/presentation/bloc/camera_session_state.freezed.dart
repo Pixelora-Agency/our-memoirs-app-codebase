@@ -132,12 +132,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)?  initial,TResult Function()?  loading,TResult Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake)?  ready,TResult Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)?  print,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)?  initial,TResult Function()?  loading,TResult Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake,  String? errorMessage,  bool isReconnecting)?  ready,TResult Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)?  print,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.prepareSeconds,_that.frameName,_that.controller,_that.isWinUsb);case _Loading() when loading != null:
 return loading();case _Ready() when ready != null:
-return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake);case _Print() when print != null:
+return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake,_that.errorMessage,_that.isReconnecting);case _Print() when print != null:
 return print(_that.frameConfig,_that.capturedPhotos,_that.mirrorImg);case _Error() when error != null:
 return error(_that.message);case _:
   return orElse();
@@ -157,12 +157,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)  initial,required TResult Function()  loading,required TResult Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake)  ready,required TResult Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)  print,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)  initial,required TResult Function()  loading,required TResult Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake,  String? errorMessage,  bool isReconnecting)  ready,required TResult Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)  print,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial(_that.prepareSeconds,_that.frameName,_that.controller,_that.isWinUsb);case _Loading():
 return loading();case _Ready():
-return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake);case _Print():
+return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake,_that.errorMessage,_that.isReconnecting);case _Print():
 return print(_that.frameConfig,_that.capturedPhotos,_that.mirrorImg);case _Error():
 return error(_that.message);case _:
   throw StateError('Unexpected subclass');
@@ -181,12 +181,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)?  initial,TResult? Function()?  loading,TResult? Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake)?  ready,TResult? Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)?  print,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int prepareSeconds,  String? frameName,  CameraController? controller,  bool isWinUsb)?  initial,TResult? Function()?  loading,TResult? Function( CameraController? controller,  bool isWinUsb,  String cameraName,  FrameModel frameConfig,  int slotCountdown,  int currentSlotIndex,  int totalSlots,  List<XFile?> capturedPhotos,  bool isTakingPicture,  int chanceRetake,  String? errorMessage,  bool isReconnecting)?  ready,TResult? Function( FrameModel frameConfig,  List<XFile?> capturedPhotos,  bool mirrorImg)?  print,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that.prepareSeconds,_that.frameName,_that.controller,_that.isWinUsb);case _Loading() when loading != null:
 return loading();case _Ready() when ready != null:
-return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake);case _Print() when print != null:
+return ready(_that.controller,_that.isWinUsb,_that.cameraName,_that.frameConfig,_that.slotCountdown,_that.currentSlotIndex,_that.totalSlots,_that.capturedPhotos,_that.isTakingPicture,_that.chanceRetake,_that.errorMessage,_that.isReconnecting);case _Print() when print != null:
 return print(_that.frameConfig,_that.capturedPhotos,_that.mirrorImg);case _Error() when error != null:
 return error(_that.message);case _:
   return null;
@@ -306,7 +306,7 @@ String toString() {
 
 
 class _Ready implements CameraSessionState {
-  const _Ready({this.controller, this.isWinUsb = false, required this.cameraName, required this.frameConfig, this.slotCountdown = 10, this.currentSlotIndex = 0, required this.totalSlots,  List<XFile?> capturedPhotos = const [], this.isTakingPicture = false, this.chanceRetake = 0}): _capturedPhotos = capturedPhotos;
+  const _Ready({this.controller, this.isWinUsb = false, required this.cameraName, required this.frameConfig, this.slotCountdown = 10, this.currentSlotIndex = 0, required this.totalSlots,  List<XFile?> capturedPhotos = const [], this.isTakingPicture = false, this.chanceRetake = 0, this.errorMessage, this.isReconnecting = false}): _capturedPhotos = capturedPhotos;
   
 
  final  CameraController? controller;
@@ -325,6 +325,8 @@ class _Ready implements CameraSessionState {
 
 @JsonKey() final  bool isTakingPicture;
 @JsonKey() final  int chanceRetake;
+ final  String? errorMessage;
+@JsonKey() final  bool isReconnecting;
 
 /// Create a copy of CameraSessionState
 /// with the given fields replaced by the non-null parameter values.
@@ -336,18 +338,18 @@ _$ReadyCopyWith<_Ready> get copyWith => __$ReadyCopyWithImpl<_Ready>(this, _$ide
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ready&&(identical(other.controller, controller) || other.controller == controller)&&(identical(other.isWinUsb, isWinUsb) || other.isWinUsb == isWinUsb)&&(identical(other.cameraName, cameraName) || other.cameraName == cameraName)&&(identical(other.frameConfig, frameConfig) || other.frameConfig == frameConfig)&&(identical(other.slotCountdown, slotCountdown) || other.slotCountdown == slotCountdown)&&(identical(other.currentSlotIndex, currentSlotIndex) || other.currentSlotIndex == currentSlotIndex)&&(identical(other.totalSlots, totalSlots) || other.totalSlots == totalSlots)&&const DeepCollectionEquality().equals(other.capturedPhotos, _capturedPhotos)&&(identical(other.isTakingPicture, isTakingPicture) || other.isTakingPicture == isTakingPicture)&&(identical(other.chanceRetake, chanceRetake) || other.chanceRetake == chanceRetake));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ready&&(identical(other.controller, controller) || other.controller == controller)&&(identical(other.isWinUsb, isWinUsb) || other.isWinUsb == isWinUsb)&&(identical(other.cameraName, cameraName) || other.cameraName == cameraName)&&(identical(other.frameConfig, frameConfig) || other.frameConfig == frameConfig)&&(identical(other.slotCountdown, slotCountdown) || other.slotCountdown == slotCountdown)&&(identical(other.currentSlotIndex, currentSlotIndex) || other.currentSlotIndex == currentSlotIndex)&&(identical(other.totalSlots, totalSlots) || other.totalSlots == totalSlots)&&const DeepCollectionEquality().equals(other.capturedPhotos, _capturedPhotos)&&(identical(other.isTakingPicture, isTakingPicture) || other.isTakingPicture == isTakingPicture)&&(identical(other.chanceRetake, chanceRetake) || other.chanceRetake == chanceRetake)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.isReconnecting, isReconnecting) || other.isReconnecting == isReconnecting));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,controller,isWinUsb,cameraName,frameConfig,slotCountdown,currentSlotIndex,totalSlots,const DeepCollectionEquality().hash(_capturedPhotos),isTakingPicture,chanceRetake);
+    return Object.hash(runtimeType,controller,isWinUsb,cameraName,frameConfig,slotCountdown,currentSlotIndex,totalSlots,const DeepCollectionEquality().hash(_capturedPhotos),isTakingPicture,chanceRetake,errorMessage,isReconnecting);
 }
 
 @override
 String toString() {
-    return 'CameraSessionState.ready(controller: $controller, isWinUsb: $isWinUsb, cameraName: $cameraName, frameConfig: $frameConfig, slotCountdown: $slotCountdown, currentSlotIndex: $currentSlotIndex, totalSlots: $totalSlots, capturedPhotos: $capturedPhotos, isTakingPicture: $isTakingPicture, chanceRetake: $chanceRetake)';
+    return 'CameraSessionState.ready(controller: $controller, isWinUsb: $isWinUsb, cameraName: $cameraName, frameConfig: $frameConfig, slotCountdown: $slotCountdown, currentSlotIndex: $currentSlotIndex, totalSlots: $totalSlots, capturedPhotos: $capturedPhotos, isTakingPicture: $isTakingPicture, chanceRetake: $chanceRetake, errorMessage: $errorMessage, isReconnecting: $isReconnecting)';
 }
 
 
@@ -358,7 +360,7 @@ abstract mixin class _$ReadyCopyWith<$Res> implements $CameraSessionStateCopyWit
   factory _$ReadyCopyWith(_Ready value, $Res Function(_Ready) _then) = __$ReadyCopyWithImpl;
 @useResult
 $Res call({
- CameraController? controller, bool isWinUsb, String cameraName, FrameModel frameConfig, int slotCountdown, int currentSlotIndex, int totalSlots, List<XFile?> capturedPhotos, bool isTakingPicture, int chanceRetake
+ CameraController? controller, bool isWinUsb, String cameraName, FrameModel frameConfig, int slotCountdown, int currentSlotIndex, int totalSlots, List<XFile?> capturedPhotos, bool isTakingPicture, int chanceRetake, String? errorMessage, bool isReconnecting
 });
 
 
@@ -375,7 +377,7 @@ class __$ReadyCopyWithImpl<$Res>
 
 /// Create a copy of CameraSessionState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? controller = freezed,Object? isWinUsb = null,Object? cameraName = null,Object? frameConfig = null,Object? slotCountdown = null,Object? currentSlotIndex = null,Object? totalSlots = null,Object? capturedPhotos = null,Object? isTakingPicture = null,Object? chanceRetake = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? controller = freezed,Object? isWinUsb = null,Object? cameraName = null,Object? frameConfig = null,Object? slotCountdown = null,Object? currentSlotIndex = null,Object? totalSlots = null,Object? capturedPhotos = null,Object? isTakingPicture = null,Object? chanceRetake = null,Object? errorMessage = freezed,Object? isReconnecting = null,}) {
   return _then(_Ready(
 controller: freezed == controller ? _self.controller : controller // ignore: cast_nullable_to_non_nullable
 as CameraController?,isWinUsb: null == isWinUsb ? _self.isWinUsb : isWinUsb // ignore: cast_nullable_to_non_nullable
@@ -387,7 +389,9 @@ as int,totalSlots: null == totalSlots ? _self.totalSlots : totalSlots // ignore:
 as int,capturedPhotos: null == capturedPhotos ? _self._capturedPhotos : capturedPhotos // ignore: cast_nullable_to_non_nullable
 as List<XFile?>,isTakingPicture: null == isTakingPicture ? _self.isTakingPicture : isTakingPicture // ignore: cast_nullable_to_non_nullable
 as bool,chanceRetake: null == chanceRetake ? _self.chanceRetake : chanceRetake // ignore: cast_nullable_to_non_nullable
-as int,
+as int,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as String?,isReconnecting: null == isReconnecting ? _self.isReconnecting : isReconnecting // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

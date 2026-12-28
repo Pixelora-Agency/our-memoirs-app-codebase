@@ -35,8 +35,7 @@ class FrameGrid extends StatelessWidget {
 
         return GestureDetector(
           onTap: () => onSelected(frame),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+          child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
